@@ -189,7 +189,7 @@ func step(
 	# 3. Steering & Drift State Machine
 	steer_angle = lerpf(steer_angle, steer_in * 0.44, dt * 12.0)
 
-	var can_start_drift := drift_held and forward_speed > 17.5 and absf(steer_in) > 0.14 and not is_offroad
+	var can_start_drift := drift_held and forward_speed > 15.0 and absf(steer_in) > 0.14 and absf(lateral_offset) <= half_width + 2.1
 	if not is_drifting and can_start_drift:
 		is_drifting = true
 		drift_dir = signf(steer_in)
