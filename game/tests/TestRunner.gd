@@ -104,14 +104,14 @@ func _run_physics_tests() -> void:
 	_assert(phys.gear >= 4, "Car gearbox did not shift up: gear=%d" % phys.gear)
 
 	# 2. Drift-to-Boost test (start cleanly on asphalt at racing speed, hold controlled powerslide for 1.2s, then release!)
-	phys.place_on_spline(sp, 5.0, -4.0)
+	phys.place_on_spline(sp, 5.0, -5.0)
 	var start_f := sp.sample_at_distance(5.0)
 	phys.velocity = (start_f["forward"] as Vector3) * 44.0
 	var drift_boost_fired := false
 	var drift_tier_achieved := 0
 	for i in range(72):
-		# Initiate right drift, then modulate counter-steer to stay cleanly on the wide road
-		var st_cmd := 0.55 if i < 18 else -0.35
+		# Initiate right drift, then counter-steer cleanly to widen arc and stay on asphalt
+		var st_cmd := 0.45 if i < 8 else -0.90
 		phys.step(dt, {"throttle": 1.0, "brake": 0.0, "steer": st_cmd, "drift": true, "nitro": false}, sp, [], true)
 	_assert(phys.is_drifting, "Car did not enter drift state (spd=%.1f, lat=%.1f)" % [phys.forward_speed, phys.lateral_offset])
 	_assert(phys.drift_tier >= 1, "Drift did not build tier >= 1 (tier=%d, timer=%.2f)" % [phys.drift_tier, phys.drift_timer])

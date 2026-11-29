@@ -243,9 +243,12 @@ func step(
 	var effective_steer := steer_in
 	var turn_mult := steer_rate * low_speed_ramp * high_speed_damping * reverse_sign
 	if is_drifting:
-		# Smooth drift arc biased toward drift_dir while still allowing counter-steering control
-		effective_steer = clampf(steer_in * 0.72 + drift_dir * 0.46, -1.18, 1.18)
-		turn_mult = steer_rate * drift_steer_boost * lerpf(0.95, 0.72, clampf(speed_ratio, 0.0, 1.0))
+		# Responsive arcade drift arc (Mario Kart / OutRun style):
+		# steer INTO turn (+1) -> tight apex carve; neutral (0) -> sweeping arc; counter-steer (-1) -> wide exit glide
+		var into := steer_in * drift_dir
+		var arc := lerpf(0.08, 0.92, clampf((into + 1.0) * 0.5, 0.0, 1.0))
+		effective_steer = drift_dir * arc
+		turn_mult = clampf(steer_rate * 0.52 * drift_steer_boost, 1.45, 2.25) * lerpf(1.0, 0.78, clampf(speed_ratio, 0.0, 1.0))
 
 	# Positive steer_in = Steer Right -> decreases heading_yaw (right-hand Y-up)
 	heading_yaw -= effective_steer * turn_mult * dt
