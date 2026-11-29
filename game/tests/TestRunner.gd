@@ -148,10 +148,12 @@ func _run_ai_race_simulation_test() -> void:
 	var sp := TrackSpline.new()
 	sp.build_from_control_points(tr["control_points"], 4.5)
 
+	var skid_root := Node3D.new()
+	add_child(skid_root)
 	var car := CarController.new()
 	add_child(car)
 	var ai_cfg: Dictionary = DataManager.championship["ai_drivers"][0]
-	car.setup("test_ai", "AI Test", "solaris_gt", 0, false, ai_cfg, GameState.Difficulty.PRO, 0, false, self)
+	car.setup("test_ai", "AI Test", "solaris_gt", 0, false, ai_cfg, GameState.Difficulty.PRO, 0, false, skid_root)
 	car.place_on_grid(sp, sp.total_length - 12.0, 0.0)
 
 	# Simulate up to 65 seconds at 60Hz (3900 ticks) — AI must complete at least 1 full validated lap!
@@ -170,6 +172,7 @@ func _run_ai_race_simulation_test() -> void:
 	_assert(lap_t > 15.0 and lap_t < 65.0, "AI lap time unrealistic: %.2fs" % lap_t)
 	print("   -> AI completed Coastal Sunset lap in %.2fs!" % lap_t)
 	car.queue_free()
+	skid_root.queue_free()
 
 
 func _run_save_and_ghost_tests() -> void:
