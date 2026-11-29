@@ -191,9 +191,9 @@ func _stamp_skidmarks(phys: CarPhysics) -> void:
 
 
 func _setup_particles() -> void:
-	var smoke_tex := load("res://assets/textures/particle_smoke.png") if ResourceLoader.exists("res://assets/textures/particle_smoke.png") else null
-	var spark_tex := load("res://assets/textures/particle_spark.png") if ResourceLoader.exists("res://assets/textures/particle_spark.png") else null
-	var flame_tex := load("res://assets/textures/particle_flame.png") if ResourceLoader.exists("res://assets/textures/particle_flame.png") else null
+	var smoke_tex: Texture2D = load("res://assets/textures/particle_smoke.png") as Texture2D if ResourceLoader.exists("res://assets/textures/particle_smoke.png") else null
+	var spark_tex: Texture2D = load("res://assets/textures/particle_spark.png") as Texture2D if ResourceLoader.exists("res://assets/textures/particle_spark.png") else null
+	var flame_tex: Texture2D = load("res://assets/textures/particle_flame.png") as Texture2D if ResourceLoader.exists("res://assets/textures/particle_flame.png") else null
 
 	_smoke_left = _make_particle_emitter(smoke_tex, Color(0.86, 0.88, 0.92, 0.58), 0.72, 18, 0.45, Vector3(0, 0.4, 2.2), 2.5, false)
 	_smoke_left.position = Vector3(-0.88, 0.14, 1.45)

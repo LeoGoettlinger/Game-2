@@ -69,8 +69,24 @@ jobs:
 
       - name: Run Headless Import & Test Gate
         run: |
-          timeout 180 godot --headless --path game --import --quit
-          timeout 180 godot --headless --path game res://tests/TestScene.tscn
+          set +e
+          timeout 120 godot --headless --path game --import --quit > /tmp/import.log 2>&1
+          RC=$?
+          cat /tmp/import.log
+          if [ $RC -ne 0 ]; then
+            tail -n 25 /tmp/import.log | while IFS= read -r line; do echo "::error::$line"; done
+            exit $RC
+          fi
+          timeout 90 godot --headless --path game --quit-after 900 res://tests/TestScene.tscn > /tmp/test.log 2>&1
+          RC=$?
+          cat /tmp/test.log
+          if ! grep -q "ALL TESTS PASSED!" /tmp/test.log; then
+            grep -E "ERROR|SCRIPT ERROR|FAIL|Parse Error|=== RESULTS" /tmp/test.log | head -n 30 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+            exit 1
+          fi
+          exit $RC
 
   build-linux:
     name: Build Linux (DEB, AppImage, Flatpak)

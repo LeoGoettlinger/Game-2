@@ -28,8 +28,12 @@ func _ready() -> void:
 
 	_build_ui()
 	AudioManager.play_music("res://assets/audio/music/music_menu.wav")
-	EventBus.language_changed.connect(func(_l): _refresh_all_texts())
+	EventBus.language_changed.connect(_on_language_changed)
 	EventBus.save_data_changed.connect(_refresh_career_bar)
+
+
+func _on_language_changed(_lang: String) -> void:
+	_refresh_all_texts()
 
 
 func _build_ui() -> void:

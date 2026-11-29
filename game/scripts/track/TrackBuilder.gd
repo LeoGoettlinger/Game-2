@@ -389,8 +389,8 @@ func _build_shoulders_and_supports() -> void:
 			var pmi := MeshInstance3D.new()
 			pmi.mesh = pm
 			pmi.position = Vector3(sp.x, sp.y - h * 0.5 - 0.35, sp.z)
-			pmi.look_at(pmi.position + Vector3((s["forward"] as Vector3).x, 0.0, (s["forward"] as Vector3).z), Vector3.UP)
 			add_child(pmi)
+			pmi.look_at(pmi.position + Vector3((s["forward"] as Vector3).x, 0.0, (s["forward"] as Vector3).z), Vector3.UP)
 
 
 func _build_barriers_mesh() -> void:
@@ -575,6 +575,7 @@ func _build_corner_chevrons() -> void:
 		var sign_root := Node3D.new()
 		sign_root.position = pos + right * (outside_side * offset)
 		var facing := (-fwd + (-right * outside_side) * 0.35).normalized()
+		add_child(sign_root)
 		sign_root.look_at(sign_root.position + facing, up)
 
 		var board := MeshInstance3D.new()
@@ -596,7 +597,6 @@ func _build_corner_chevrons() -> void:
 		post.position = Vector3(0.0, 0.9, 0.0)
 		sign_root.add_child(post)
 
-		add_child(sign_root)
 		cooldown = 5
 
 
@@ -615,11 +615,11 @@ func _build_biome_scenery() -> void:
 				var pos: Vector3 = f["pos"] + (f["right"] as Vector3) * (side * (float(f["half_width"]) + 11.5))
 				var gs := gs_scene.instantiate() as Node3D
 				gs.position = pos
+				add_child(gs)
 				var look_target: Vector3 = f["pos"]
 				look_target.y = pos.y
 				gs.look_at(look_target, Vector3.UP)
 				gs.rotate_y(PI)
-				add_child(gs)
 
 	# Load biome prop scenes
 	var palm := _load_model("res://assets/models/prop_palm_tree.glb")
@@ -653,10 +653,10 @@ func _build_biome_scenery() -> void:
 					var l_inst := lamp.instantiate() as Node3D
 					var p: Vector3 = f["pos"] + (f["right"] as Vector3) * (side * (float(f["half_width"]) + 4.4))
 					l_inst.position = p
+					add_child(l_inst)
 					l_inst.look_at(p + (f["forward"] as Vector3), Vector3.UP)
 					if side > 0.0:
 						l_inst.rotate_y(PI)
-					add_child(l_inst)
 
 	# Trackside biome props along spline (always verified outside road clearance!)
 	var step := 6 if biome != "neon" else 8

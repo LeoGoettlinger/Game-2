@@ -15,7 +15,11 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_build_ui()
-	EventBus.language_changed.connect(func(_lang): _rebuild_content())
+	EventBus.language_changed.connect(_on_language_changed)
+
+
+func _on_language_changed(_lang: String) -> void:
+	_rebuild_content()
 
 
 func _build_ui() -> void:

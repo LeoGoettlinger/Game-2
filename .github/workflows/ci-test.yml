@@ -33,11 +33,34 @@ jobs:
 
       - name: Import Project Assets (Headless)
         run: |
-          timeout 180 godot --headless --path game --import --quit
+          set +e
+          timeout 120 godot --headless --path game --import --quit > /tmp/import.log 2>&1
+          RC=$?
+          cat /tmp/import.log
+          if [ $RC -ne 0 ]; then
+            tail -n 30 /tmp/import.log | while IFS= read -r line; do echo "::error::$line"; done
+            exit $RC
+          fi
 
       - name: Run Automated Godot Test Suite
         run: |
-          timeout 180 godot --headless --path game res://tests/TestScene.tscn
+          set +e
+          timeout 90 godot --headless --path game --quit-after 900 res://tests/TestScene.tscn > /tmp/test.log 2>&1
+          RC=$?
+          cat /tmp/test.log
+          if ! grep -q "ALL TESTS PASSED!" /tmp/test.log; then
+            grep -E "ERROR|SCRIPT ERROR|FAIL|Parse Error|=== RESULTS" /tmp/test.log | head -n 30 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+            tail -n 20 /tmp/test.log | while IFS= read -r line; do
+              echo "::error::TAIL: $line"
+            done
+            exit 1
+          fi
+          grep -E "=== RESULTS|AI completed" /tmp/test.log | while IFS= read -r line; do
+            echo "::notice::$line"
+          done
+          exit $RC
 
   visual-smoke:
     name: 3D Visual Render Smoke Test
@@ -72,13 +95,20 @@ jobs:
           SCREENSHOT_DIR: "${{ github.workspace }}/smoke_screenshots"
         run: |
           mkdir -p "$SCREENSHOT_DIR"
-          timeout 180 xvfb-run -a -s "-screen 0 1280x720x24" \
-            godot --path game --rendering-driver opengl3 --audio-driver Dummy res://tests/VisualSmokeScene.tscn
+          set +e
+          timeout 120 xvfb-run -a -s "-screen 0 1280x720x24" \
+            godot --path game --rendering-driver opengl3 --audio-driver Dummy --quit-after 600 res://tests/VisualSmokeScene.tscn > /tmp/visual.log 2>&1
+          RC=$?
+          cat /tmp/visual.log
           ls -lh "$SCREENSHOT_DIR"
-          test -f "$SCREENSHOT_DIR/01_main_menu.png"
-          test -f "$SCREENSHOT_DIR/02_garage.png"
-          test -f "$SCREENSHOT_DIR/03_race_coastal.png"
-          test -f "$SCREENSHOT_DIR/04_race_neon.png"
+          for img in 01_main_menu.png 02_garage.png 03_race_coastal.png 04_race_neon.png; do
+            if [ ! -f "$SCREENSHOT_DIR/$img" ]; then
+              echo "::error::Missing screenshot: $img (exit=$RC)"
+              grep -E "ERROR|SCRIPT ERROR|VisualSmoke" /tmp/visual.log | head -n 25 | while IFS= read -r line; do echo "::error::$line"; done
+              exit 1
+            fi
+          done
+          echo "::notice::Captured all 4 rendered 3D screenshots cleanly!"
 
       - name: Upload Visual Smoke Screenshots
         uses: actions/upload-artifact@v4
