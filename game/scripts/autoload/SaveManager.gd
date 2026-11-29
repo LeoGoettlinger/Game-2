@@ -196,6 +196,11 @@ func get_car_upgrades(car_id: String) -> Dictionary:
 	}
 
 
+func get_upgrade_level(car_id: String, stat_key: String) -> int:
+	var cur: Dictionary = get_car_upgrades(car_id)
+	return int(cur.get(stat_key, 0))
+
+
 func get_upgrade_cost(current_level: int) -> int:
 	if current_level < 0 or current_level >= UPGRADE_COSTS.size():
 		return -1
@@ -256,6 +261,11 @@ func get_effective_car_data(car_id: String, ignore_upgrades: bool = false) -> Di
 func is_achievement_unlocked(ach_id: String) -> bool:
 	var arr: Array = data.get("unlocked_achievements", [])
 	return arr.has(ach_id)
+
+
+func get_unlocked_achievement_count() -> int:
+	var arr: Array = data.get("unlocked_achievements", [])
+	return arr.size()
 
 
 func unlock_achievement(ach_id: String) -> bool:

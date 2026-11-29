@@ -120,14 +120,14 @@ func start_time_trial(track_id: String, car_id: String, weather: String = "clear
 	_goto_scene("res://scenes/RaceScene.tscn")
 
 
-func start_championship(car_id: String, diff: Difficulty) -> void:
+func start_championship(car_id: String, diff: Difficulty, weather: String = "clear", mirror: bool = false) -> void:
 	race_mode = RaceMode.CHAMPIONSHIP
 	champ_active = true
 	champ_round_index = 0
 	difficulty = diff
 	selected_car_id = car_id
-	weather_mode = "clear"
-	mirror_mode = false
+	weather_mode = weather
+	mirror_mode = mirror
 	stock_cars_only = false
 	SaveManager.set_selected_car(car_id)
 

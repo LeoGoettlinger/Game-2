@@ -374,7 +374,7 @@ func _show_car(index: int) -> void:
 		for ud in upg_defs:
 			var ukey: String = str(ud[0])
 			var ulvl: int = SaveManager.get_upgrade_level(cid, ukey)
-			var ucost: int = SaveManager.get_upgrade_cost(cid, ukey)
+			var ucost: int = SaveManager.get_upgrade_cost(ulvl)
 			var urow := HBoxContainer.new()
 			urow.add_theme_constant_override("separation", 8)
 			var ulbl := Label.new()
