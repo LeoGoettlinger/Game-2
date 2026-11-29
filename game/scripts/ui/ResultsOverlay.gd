@@ -198,7 +198,19 @@ func show_results(results: Dictionary) -> void:
 	btn_row.add_theme_constant_override("separation", 18)
 	_content_vbox.add_child(btn_row)
 
-	if is_champ and not bool(champ.get("is_final_round", false)):
+	if GameState.race_mode == GameState.RaceMode.MULTIPLAYER:
+		var lobby_btn := Button.new()
+		lobby_btn.text = Localization.t("mp_return_lobby")
+		lobby_btn.custom_minimum_size = Vector2(220, 46)
+		UITheme.style_button(lobby_btn, true, UITheme.COL_CYAN)
+		lobby_btn.pressed.connect(func():
+			if NetworkManager.is_host():
+				NetworkManager.host_return_to_lobby()
+			else:
+				GameState.goto_multiplayer()
+		)
+		btn_row.add_child(lobby_btn)
+	elif is_champ and not bool(champ.get("is_final_round", false)):
 		var next_btn := Button.new()
 		next_btn.text = Localization.t("btn_next_round")
 		next_btn.custom_minimum_size = Vector2(210, 46)
@@ -221,12 +233,20 @@ func show_results(results: Dictionary) -> void:
 	garage_btn.text = Localization.t("menu_garage")
 	garage_btn.custom_minimum_size = Vector2(160, 46)
 	UITheme.style_button(garage_btn, false, UITheme.COL_CYAN)
-	garage_btn.pressed.connect(func(): GameState.goto_garage())
+	garage_btn.pressed.connect(func():
+		if GameState.race_mode == GameState.RaceMode.MULTIPLAYER:
+			NetworkManager.stop_session(false)
+		GameState.goto_garage()
+	)
 	btn_row.add_child(garage_btn)
 
 	var menu_btn := Button.new()
 	menu_btn.text = Localization.t("btn_main_menu")
 	menu_btn.custom_minimum_size = Vector2(180, 46)
 	UITheme.style_button(menu_btn, false, UITheme.COL_BORDER)
-	menu_btn.pressed.connect(func(): GameState.goto_main_menu())
+	menu_btn.pressed.connect(func():
+		if GameState.race_mode == GameState.RaceMode.MULTIPLAYER:
+			NetworkManager.stop_session(false)
+		GameState.goto_main_menu()
+	)
 	btn_row.add_child(menu_btn)

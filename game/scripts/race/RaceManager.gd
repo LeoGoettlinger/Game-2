@@ -13,6 +13,7 @@ extends Node3D
 var track_data: Dictionary = {}
 var spline: TrackSpline
 var racers: Array[CarController] = []
+var racer_by_id: Dictionary = {}
 var player_car: CarController
 
 # Time Trial Ghost
@@ -20,11 +21,22 @@ var ghost_recorder: GhostRecorder
 var ghost_visuals: CarVisuals
 
 # Race Lifecycle State
-var race_phase: int = 0 # 0=countdown, 1=racing, 2=finished
+var race_phase: int = 0 # -1=mp_wait_sync, 0=countdown, 1=racing, 2=finished
 var total_laps: int = 3
 var countdown_timer: float = 3.2
 var _last_countdown_step: int = 4
 var race_elapsed: float = 0.0
+var is_multiplayer: bool = false
+
+# Perfect Launch & Overtake feel state
+var _launch_throttle_held_time: float = 0.0
+var _prev_player_pos: int = 6
+var _overtake_cooldown: float = 0.0
+
+# Network telemetry timers
+var _net_send_timer: float = 0.0
+var _net_ai_timer: float = 0.0
+var _mp_signals_bound: bool = false
 
 
 func _ready() -> void:
@@ -49,6 +61,7 @@ func setup_race(
 	for c in racers_root.get_children():
 		c.queue_free()
 	racers.clear()
+	racer_by_id.clear()
 	player_car = null
 	ghost_visuals = null
 
@@ -58,16 +71,38 @@ func setup_race(
 
 	var is_night := bool(track_data.get("environment", {}).get("is_night", false))
 	var is_trial := (mode == GameState.RaceMode.TIME_TRIAL)
+	is_multiplayer = (mode == GameState.RaceMode.MULTIPLAYER) and NetworkManager.is_multiplayer_active()
 
-	# Build Starting Grid (Player starts P4 in pack for exciting overtaking, or P1 in Time Trial!)
+	# Build Starting Grid (Multiplayer synced grid, Solo pack P4, or Time Trial P1)
 	var grid_entries: Array[Dictionary] = []
-	if is_trial:
+	if is_multiplayer:
+		var mp_grid: Array = GameState.mp_race_config.get("grid", [])
+		for raw_entry in mp_grid:
+			var e: Dictionary = raw_entry as Dictionary
+			var eid: String = str(e.get("id", ""))
+			var is_human: bool = bool(e.get("is_human", false))
+			var is_local: bool = (eid == NetworkManager.local_peer_id)
+			# Host simulates AI cars locally; Clients receive AI telemetry remotely
+			var is_remote: bool = (not is_local) and (is_human or NetworkManager.is_client())
+			grid_entries.append({
+				"id": eid,
+				"name": str(e.get("name", "RACER")),
+				"car_id": str(e.get("car_id", "solaris_gt")),
+				"livery": int(e.get("livery", 0)),
+				"is_player": is_local,
+				"is_remote": is_remote,
+				"is_human": is_human,
+				"ai_cfg": e.get("ai_cfg", {}),
+			})
+	elif is_trial:
 		grid_entries.append({
 			"id": "player",
-			"name": "YOU",
+			"name": SaveManager.get_player_name(),
 			"car_id": player_car_id,
 			"livery": SaveManager.get_car_livery_index(player_car_id),
 			"is_player": true,
+			"is_remote": false,
+			"is_human": true,
 			"ai_cfg": {},
 		})
 	else:
@@ -80,6 +115,8 @@ func setup_race(
 				"car_id": str(ai_d.get("car_id", "solaris_gt")),
 				"livery": int(ai_d.get("livery_index", i)),
 				"is_player": false,
+				"is_remote": false,
+				"is_human": false,
 				"ai_cfg": ai_d,
 			})
 		# Insert player at Grid Slot 4 (index 3) so you immediately battle the pack!
@@ -90,6 +127,8 @@ func setup_race(
 			"car_id": player_car_id,
 			"livery": SaveManager.get_car_livery_index(player_car_id),
 			"is_player": true,
+			"is_remote": false,
+			"is_human": true,
 			"ai_cfg": {},
 		})
 
@@ -108,15 +147,22 @@ func setup_race(
 			difficulty,
 			slot,
 			is_night,
-			self
+			self,
+			bool(entry.get("is_remote", false)),
+			bool(entry.get("is_human", false))
 		)
 		var back_dist := 11.0 + float(slot) * 7.2
 		var start_s := fposmod(spline.total_length - back_dist, spline.total_length)
 		var lat := (-2.8 if (slot % 2 == 0) else 2.8) if not is_trial else 0.0
 		ctrl.place_on_grid(spline, start_s, lat)
 		racers.append(ctrl)
+		racer_by_id[ctrl.racer_id] = ctrl
 		if ctrl.is_player:
 			player_car = ctrl
+
+	# Safety fallback if player_car somehow missing
+	if player_car == null and not racers.is_empty():
+		player_car = racers[0]
 
 	# Setup Ghost Recorder & Optional Saved Ghost Car for Time Trial
 	ghost_recorder = GhostRecorder.new()
@@ -140,17 +186,67 @@ func setup_race(
 	if results_overlay != null:
 		results_overlay.visible = false
 
-	# Reset Countdown State
-	race_phase = 0
+	# Reset Countdown & Juice State
+	_launch_throttle_held_time = 0.0
+	_prev_player_pos = racers.size()
+	_overtake_cooldown = 0.0
 	countdown_timer = 3.2
 	_last_countdown_step = 4
 	race_elapsed = 0.0
 	track_builder.set_countdown_lights(0, false)
-	GameState.change_state(GameState.State.COUNTDOWN)
+
+	if is_multiplayer:
+		_bind_mp_signals()
+		race_phase = -1
+		EventBus.hud_banner_requested.emit(Localization.t("mp_waiting_players"), Color("#00e5ff"), 4.0)
+		GameState.change_state(GameState.State.COUNTDOWN)
+		NetworkManager.notify_race_scene_loaded()
+	else:
+		race_phase = 0
+		GameState.change_state(GameState.State.COUNTDOWN)
 
 	# Start Track Music & Vehicle Engine Audio
 	AudioManager.play_music(str(track_data.get("music", "res://assets/audio/music/music_coastal.wav")))
 	AudioManager.start_vehicle_audio()
+
+
+func _bind_mp_signals() -> void:
+	if _mp_signals_bound:
+		return
+	_mp_signals_bound = true
+	NetworkManager.race_countdown_go.connect(_on_mp_countdown_go)
+	NetworkManager.remote_telemetry_received.connect(_on_mp_remote_telemetry)
+	NetworkManager.ai_telemetry_received.connect(_on_mp_ai_telemetry)
+	NetworkManager.session_disconnected.connect(_on_mp_disconnected)
+
+
+func _on_mp_countdown_go() -> void:
+	if race_phase == -1:
+		race_phase = 0
+		countdown_timer = 3.2
+		_last_countdown_step = 4
+
+
+func _on_mp_remote_telemetry(peer_id: String, payload: Dictionary) -> void:
+	if racer_by_id.has(peer_id):
+		var c: CarController = racer_by_id[peer_id]
+		if c.is_remote_networked:
+			c.apply_network_state(payload)
+
+
+func _on_mp_ai_telemetry(ai_list: Array) -> void:
+	for item in ai_list:
+		var d: Dictionary = item as Dictionary
+		var aid: String = str(d.get("id", ""))
+		if racer_by_id.has(aid):
+			var c: CarController = racer_by_id[aid]
+			if c.is_remote_networked:
+				c.apply_network_state(d)
+
+
+func _on_mp_disconnected(_reason: String) -> void:
+	if is_multiplayer and is_inside_tree():
+		GameState.goto_main_menu()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -161,6 +257,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func toggle_pause() -> void:
 	if race_phase == 2:
+		return
+	if is_multiplayer:
+		# Online match stays live while pause overlay is open!
+		if pause_menu != null:
+			pause_menu.visible = not pause_menu.visible
 		return
 	var will_pause := not get_tree().paused
 	get_tree().paused = will_pause
@@ -191,10 +292,15 @@ func _physics_process(dt: float) -> void:
 	# Countdown Phase (3 -> 2 -> 1 -> GO!)
 	if race_phase == 0:
 		countdown_timer -= dt
+		if Input.get_action_strength("throttle") > 0.35:
+			_launch_throttle_held_time += dt
+		else:
+			_launch_throttle_held_time = maxf(0.0, _launch_throttle_held_time - dt * 2.0)
+
 		var step_now := int(ceil(countdown_timer))
 		if step_now < _last_countdown_step and step_now >= 1 and step_now <= 3:
 			_last_countdown_step = step_now
-			var reds := 4 - step_now # 1->3->5? Map cleanly: 3->2 lights, 2->4 lights, 1->5 lights
+			var reds := 4 - step_now
 			track_builder.set_countdown_lights(mini(5, reds * 2 - 1), false)
 			EventBus.countdown_tick.emit(step_now)
 			AudioManager.play_sfx("countdown_beep", -2.0, 1.0)
@@ -205,30 +311,45 @@ func _physics_process(dt: float) -> void:
 			EventBus.race_started.emit()
 			AudioManager.play_sfx("countdown_go", -1.0, 1.0)
 			GameState.change_state(GameState.State.RACING)
+			# PERFECT LAUNCH! Sweet spot: pressing gas during the final ~1.2s before GO
+			if Input.get_action_strength("throttle") > 0.35 and _launch_throttle_held_time > 0.05 and _launch_throttle_held_time < 1.35:
+				player_car.physics.mini_turbo_timer = 0.90
+				player_car.physics.mini_turbo_strength = 0.34
+				player_car.physics.nitro_fuel = minf(player_car.physics.nitro_capacity, player_car.physics.nitro_fuel + 12.0)
+				EventBus.perfect_launch_triggered.emit()
+				EventBus.hud_banner_requested.emit(Localization.t("hud_perfect_launch"), Color("#ffbe0b"), 1.9)
+				AudioManager.play_sfx("drift_boost", -1.0, 1.25)
 
 	var can_drive := (race_phase >= 1)
 	if race_phase == 1:
 		race_elapsed += dt
+		if _overtake_cooldown > 0.0:
+			_overtake_cooldown -= dt
 
 	var player_prog := player_car.get_total_progress(spline.total_length)
 
-	# 1. Step all racers
+	# 1. Step all racers (local physics for player & host-AI; smooth network interpolation for remote cars)
 	for car in racers:
-		var lap_info := car.step_vehicle(
-			dt,
-			spline,
-			track_builder.boost_pad_distances,
-			racers,
-			player_prog,
-			can_drive,
-			total_laps
-		)
-		if not lap_info.is_empty():
-			_handle_lap_completed(car, lap_info)
+		if car.is_remote_networked:
+			car.step_remote_interpolated(dt, spline)
+		else:
+			var lap_info := car.step_vehicle(
+				dt,
+				spline,
+				track_builder.boost_pad_distances,
+				racers,
+				player_prog,
+				can_drive,
+				total_laps
+			)
+			if not lap_info.is_empty():
+				_handle_lap_completed(car, lap_info)
 
-	# 2. Pairwise Car-to-Car Collision Resolution
+	# 2. Pairwise Car-to-Car Collision Resolution (skip remote-vs-remote)
 	for i in range(racers.size()):
 		for j in range(i + 1, racers.size()):
+			if racers[i].is_remote_networked and racers[j].is_remote_networked:
+				continue
 			var col := CarPhysics.resolve_car_pair(racers[i].physics, racers[j].physics)
 			if bool(col["hit"]) and float(col["intensity"]) > 0.08:
 				if racers[i].is_player or racers[j].is_player:
@@ -241,8 +362,36 @@ func _physics_process(dt: float) -> void:
 		if ghost_visuals != null and ghost_recorder.has_playback():
 			ghost_visuals.global_transform = ghost_recorder.sample_playback_transform(player_car.lap_timer)
 
-	# 4. Update Live Race Positions (1st..6th)
+	# 4. Update Live Race Positions (1st..6th) & Overtake Callout
 	_update_standings()
+	if race_phase == 1 and race_elapsed > 2.5 and not player_car.finished:
+		if player_car.race_position < _prev_player_pos and _overtake_cooldown <= 0.0:
+			EventBus.hud_banner_requested.emit(
+				Localization.t("hud_overtake") % Localization.format_position(player_car.race_position),
+				Color("#22d3ee"),
+				1.35
+			)
+			_overtake_cooldown = 2.0
+		_prev_player_pos = player_car.race_position
+	elif race_phase == 1:
+		_prev_player_pos = player_car.race_position
+
+	# 5. Multiplayer 25Hz Telemetry Sync & Host 20Hz AI Broadcast
+	if is_multiplayer:
+		_net_send_timer += dt
+		if _net_send_timer >= 0.04:
+			_net_send_timer = 0.0
+			NetworkManager.send_race_telemetry(player_car.export_network_state(spline.total_length))
+		if NetworkManager.is_host():
+			_net_ai_timer += dt
+			if _net_ai_timer >= 0.05:
+				_net_ai_timer = 0.0
+				var ai_batch: Array[Dictionary] = []
+				for c in racers:
+					if not c.is_human_racer and not c.is_remote_networked:
+						ai_batch.append(c.export_network_state(spline.total_length))
+				if not ai_batch.is_empty():
+					NetworkManager.host_broadcast_ai_telemetry(ai_batch)
 
 
 func _handle_lap_completed(car: CarController, lap_info: Dictionary) -> void:

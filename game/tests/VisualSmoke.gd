@@ -10,6 +10,7 @@ func _ready() -> void:
 
 	await _capture_scene("res://scenes/MainMenu.tscn", out_dir.path_join("01_main_menu.png"), 6)
 	await _capture_scene("res://scenes/GarageScene.tscn", out_dir.path_join("02_garage.png"), 8)
+	await _capture_scene("res://scenes/MultiplayerScene.tscn", out_dir.path_join("05_multiplayer.png"), 6)
 
 	GameState.selected_track_id = "coastal_sunset"
 	GameState.selected_car_id = "solaris_gt"

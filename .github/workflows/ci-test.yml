@@ -104,7 +104,7 @@ jobs:
           RC=$?
           cat /tmp/visual.log
           ls -lh "$SCREENSHOT_DIR"
-          for img in 01_main_menu.png 02_garage.png 03_race_coastal.png 04_race_neon.png; do
+          for img in 01_main_menu.png 02_garage.png 03_race_coastal.png 04_race_neon.png 05_multiplayer.png; do
             if [ ! -f "$SCREENSHOT_DIR/$img" ]; then
               echo "::error::Missing screenshot: $img (exit=$RC)"
               grep -E "ERROR|SCRIPT ERROR|VisualSmoke" /tmp/visual.log | head -n 25 | while IFS= read -r line; do echo "::error::$line"; done

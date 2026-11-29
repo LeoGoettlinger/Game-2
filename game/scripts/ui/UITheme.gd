@@ -4,13 +4,26 @@ extends RefCounted
 
 const COL_BG_PANEL := Color(0.06, 0.08, 0.14, 0.88)
 const COL_BG_CARD := Color(0.09, 0.12, 0.20, 0.92)
+const COL_PANEL := Color(0.06, 0.08, 0.14, 0.88)
+const COL_PANEL_LIGHT := Color(0.09, 0.12, 0.20, 0.94)
 const COL_BORDER := Color(0.24, 0.30, 0.44, 0.65)
 const COL_ACCENT := Color(0.95, 0.20, 0.30, 1.0)
 const COL_ACCENT_HOVER := Color(1.0, 0.30, 0.38, 1.0)
 const COL_CYAN := Color(0.0, 0.86, 1.0, 1.0)
 const COL_GOLD := Color(1.0, 0.78, 0.18, 1.0)
+const COL_GREEN := Color(0.22, 0.92, 0.48, 1.0)
+const COL_RED := Color(1.0, 0.28, 0.32, 1.0)
 const COL_TEXT := Color(0.95, 0.97, 1.0, 1.0)
 const COL_TEXT_DIM := Color(0.68, 0.74, 0.84, 1.0)
+
+
+static func make_label(text_val: String, font_size: int = 16, col: Color = COL_TEXT, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	var l := Label.new()
+	l.text = text_val
+	l.horizontal_alignment = align
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", col)
+	return l
 
 
 static func make_panel_style(

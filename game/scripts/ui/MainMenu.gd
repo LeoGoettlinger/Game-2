@@ -15,6 +15,8 @@ var _chosen_diff: int = GameState.Difficulty.NORMAL
 
 var _credits_lbl: Label
 var _title_sub_lbl: Label
+var _bg_rect: TextureRect
+var _bg_time: float = 0.0
 var _home_buttons: Dictionary = {}
 var _setup_vbox: VBoxContainer
 
@@ -36,15 +38,23 @@ func _on_language_changed(_lang: String) -> void:
 	_refresh_all_texts()
 
 
+func _process(delta: float) -> void:
+	if _bg_rect != null:
+		_bg_time += delta * 0.35
+		_bg_rect.pivot_offset = _bg_rect.size * 0.5
+		var s: float = 1.035 + sin(_bg_time) * 0.022
+		_bg_rect.scale = Vector2(s, s)
+
+
 func _build_ui() -> void:
 	# Fullscreen Stylized Key Art Wallpaper
-	var bg := TextureRect.new()
-	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_bg_rect = TextureRect.new()
+	_bg_rect.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_bg_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_bg_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	if ResourceLoader.exists("res://assets/ui/title_bg.png"):
-		bg.texture = load("res://assets/ui/title_bg.png")
-	add_child(bg)
+		_bg_rect.texture = load("res://assets/ui/title_bg.png")
+	add_child(_bg_rect)
 
 	# Smooth dark readability gradient scrim on the left side
 	var scrim := ColorRect.new()
@@ -70,16 +80,16 @@ func _build_ui() -> void:
 
 	# HOME PANEL (Left-aligned Motorsport Menu)
 	_home_panel = PanelContainer.new()
-	_home_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.05, 0.07, 0.13, 0.86), UITheme.COL_ACCENT, 16, 2, 30, 28))
+	_home_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.05, 0.07, 0.13, 0.86), UITheme.COL_ACCENT, 16, 2, 30, 24))
 	_home_panel.set_anchors_preset(PRESET_CENTER_LEFT)
 	_home_panel.offset_left = 48
-	_home_panel.offset_right = 468
-	_home_panel.offset_top = -275
-	_home_panel.offset_bottom = 275
+	_home_panel.offset_right = 478
+	_home_panel.offset_top = -310
+	_home_panel.offset_bottom = 310
 	add_child(_home_panel)
 
 	var home_vb := VBoxContainer.new()
-	home_vb.add_theme_constant_override("separation", 12)
+	home_vb.add_theme_constant_override("separation", 10)
 	_home_panel.add_child(home_vb)
 
 	var title_lbl := Label.new()
@@ -94,11 +104,12 @@ func _build_ui() -> void:
 	home_vb.add_child(_title_sub_lbl)
 
 	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0, 12)
+	spacer.custom_minimum_size = Vector2(0, 8)
 	home_vb.add_child(spacer)
 
 	var menu_defs := [
 		["champ", "menu_championship", true, UITheme.COL_ACCENT],
+		["multi", "menu_multiplayer", true, UITheme.COL_CYAN],
 		["single", "menu_single_race", false, UITheme.COL_CYAN],
 		["trial", "menu_time_trial", false, UITheme.COL_CYAN],
 		["garage", "menu_garage", false, UITheme.COL_GOLD],
@@ -107,13 +118,14 @@ func _build_ui() -> void:
 	]
 	for item in menu_defs:
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(0, 48)
-		btn.add_theme_font_size_override("font_size", 19)
+		btn.custom_minimum_size = Vector2(0, 46)
+		btn.add_theme_font_size_override("font_size", 18)
 		UITheme.style_button(btn, bool(item[2]), item[3] as Color)
 		home_vb.add_child(btn)
 		_home_buttons[str(item[0])] = [btn, str(item[1])]
 
 	(_home_buttons["champ"][0] as Button).pressed.connect(func(): _open_setup(GameState.RaceMode.CHAMPIONSHIP))
+	(_home_buttons["multi"][0] as Button).pressed.connect(func(): GameState.goto_multiplayer())
 	(_home_buttons["single"][0] as Button).pressed.connect(func(): _open_setup(GameState.RaceMode.SINGLE_RACE))
 	(_home_buttons["trial"][0] as Button).pressed.connect(func(): _open_setup(GameState.RaceMode.TIME_TRIAL))
 	(_home_buttons["garage"][0] as Button).pressed.connect(func(): GameState.goto_garage())

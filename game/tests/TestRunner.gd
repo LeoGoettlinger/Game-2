@@ -16,6 +16,7 @@ func _ready() -> void:
 	_run_ai_race_simulation_test()
 	_run_save_and_ghost_tests()
 	_run_championship_tests()
+	await _run_multiplayer_tests()
 	await _run_scene_smoke_tests()
 
 	print("=== RESULTS: %d passed, %d failed ===" % [_passed, _failed])
@@ -235,8 +236,102 @@ func _run_championship_tests() -> void:
 	_assert(not bool(res["is_final_round"]), "Round 0 should not be final round")
 
 
+func _run_multiplayer_tests() -> void:
+	print("-- Testing Multiplayer Cloudflare Tunnel URL Normalization & 4-Digit PIN Handshake --")
+	# 1. Short slug only -> builds https://<slug>.trycloudflare.com + wss://
+	var r1: Dictionary = NetworkManager.normalize_room_input("myapp123")
+	_assert(bool(r1["ok"]) and str(r1["slug"]) == "myapp123", "Short slug parse failed: %s" % str(r1))
+	_assert(str(r1["ws_url"]) == "wss://myapp123.trycloudflare.com", "WSS URL mismatch: %s" % str(r1["ws_url"]))
+	_assert(str(r1["display_url"]) == "https://myapp123.trycloudflare.com", "Display URL mismatch: %s" % str(r1["display_url"]))
+
+	# 2. Pasted full URL -> auto-strips https:// and .trycloudflare.com!
+	var r2: Dictionary = NetworkManager.normalize_room_input("https://Cool-Fox-42.trycloudflare.com/race")
+	_assert(bool(r2["ok"]) and str(r2["slug"]) == "cool-fox-42", "Full URL strip failed: %s" % str(r2))
+	_assert(str(r2["ws_url"]) == "wss://cool-fox-42.trycloudflare.com", "Full URL WSS rebuild failed")
+
+	# 3. Log extraction of cloudflared Quick Tunnel banner
+	var fake_log: String = "2026-11-29 INF +----------------------------------------------------+\n2026-11-29 INF |  https://sunset-drift-902.trycloudflare.com       |\n"
+	_assert(NetworkManager.extract_tunnel_slug(fake_log) == "sunset-drift-902", "Failed to extract tunnel slug from cloudflared log")
+
+	# 4. Live Local WebSocket + 4-Digit PIN Handshake + Wrong-PIN Rejection + Right-PIN Approval + Telemetry!
+	var started: bool = NetworkManager.start_host("HostPlayer", "solaris_gt", 0, false)
+	_assert(started and NetworkManager.local_port >= NetworkManager.PORT_MIN, "Host failed to bind local WebSocket port")
+
+	var test_ws := WebSocketPeer.new()
+	var cerr: int = test_ws.connect_to_url("ws://127.0.0.1:%d" % NetworkManager.local_port)
+	_assert(cerr == OK, "Test WebSocket client failed to initiate localhost connection: %d" % cerr)
+
+	var received_pin: String = ""
+	var approved_seen: bool = false
+	var hello_sent: bool = false
+	var telem_received: bool = false
+	var telem_cb := func(pid: String, payload: Dictionary):
+		if not pid.is_empty() and payload.has("p"):
+			telem_received = true
+	NetworkManager.remote_telemetry_received.connect(telem_cb)
+
+	# Pump connection & wait for 4-digit PIN assigned to connecting client
+	for _i in range(60):
+		test_ws.poll()
+		if test_ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+			if not hello_sent:
+				hello_sent = true
+				test_ws.send_text(JSON.stringify({"t": "hello", "name": "GuestRacer", "car_id": "kaze_drifter", "livery": 1}))
+			while test_ws.get_available_packet_count() > 0:
+				var raw_txt: String = test_ws.get_packet().get_string_from_utf8()
+				var parsed: Variant = JSON.parse_string(raw_txt)
+				if parsed is Dictionary:
+					var d: Dictionary = parsed as Dictionary
+					if str(d.get("t", "")) == "pin_assigned":
+						received_pin = str(d.get("pin", ""))
+		await get_tree().process_frame
+		if received_pin.length() == 4:
+			break
+
+	_assert(received_pin.length() == 4, "Connecting client did not receive a 4-digit PIN (got '%s')" % received_pin)
+	var reqs: Array[Dictionary] = NetworkManager.get_pending_requests()
+	_assert(reqs.size() == 1 and str(reqs[0]["name"]) == "GuestRacer", "Host did not register pending join request")
+
+	if reqs.size() == 1:
+		var req_id: String = str(reqs[0]["req_id"])
+		# Wrong PIN must fail & keep client unverified!
+		var wrong_pin: String = "0000" if received_pin != "0000" else "9999"
+		_assert(not NetworkManager.submit_host_pin(req_id, wrong_pin), "Wrong PIN was erroneously accepted!")
+		_assert(NetworkManager.lobby_players.size() == 1, "Unverified client leaked into lobby_players!")
+
+		# Correct 4-digit PIN must succeed immediately ("Boom, fertig!")
+		_assert(NetworkManager.submit_host_pin(req_id, received_pin), "Valid 4-digit PIN was rejected!")
+		_assert(NetworkManager.lobby_players.size() == 2, "Verified client did not join lobby_players!")
+
+		for _j in range(40):
+			test_ws.poll()
+			while test_ws.get_available_packet_count() > 0:
+				var raw2: String = test_ws.get_packet().get_string_from_utf8()
+				var parsed2: Variant = JSON.parse_string(raw2)
+				if parsed2 is Dictionary and str((parsed2 as Dictionary).get("t", "")) == "approved":
+					approved_seen = true
+			await get_tree().process_frame
+			if approved_seen:
+				break
+		_assert(approved_seen, "Client did not receive 'approved' confirmation packet after host PIN entry")
+
+		# Verify live race telemetry packet relay
+		test_ws.send_text(JSON.stringify({"t": "state", "d": {"p": [10.0, 0.5, -22.0], "y": 1.2, "v": [0.0, 0.0, -30.0]}}))
+		for _k in range(30):
+			test_ws.poll()
+			await get_tree().process_frame
+			if telem_received:
+				break
+		_assert(telem_received, "Host did not receive live race telemetry packet from verified peer")
+
+	NetworkManager.remote_telemetry_received.disconnect(telem_cb)
+	test_ws.close(1000, "test done")
+	NetworkManager.stop_session(false)
+	print("   -> Cloudflare URL sanitizer + live 2-peer WebSocket + 4-digit PIN approval passed!")
+
+
 func _run_scene_smoke_tests() -> void:
-	print("-- Testing Scene Instantiation (MainMenu, Garage, All 4 Tracks) --")
+	print("-- Testing Scene Instantiation (MainMenu, Garage, Multiplayer, All 4 Tracks) --")
 	var menu_sc := load("res://scenes/MainMenu.tscn") as PackedScene
 	_assert(menu_sc != null, "Failed to load MainMenu.tscn")
 	var menu_inst := menu_sc.instantiate()
@@ -251,6 +346,14 @@ func _run_scene_smoke_tests() -> void:
 	add_child(garage_inst)
 	await get_tree().process_frame
 	garage_inst.queue_free()
+	await get_tree().process_frame
+
+	var mp_sc := load("res://scenes/MultiplayerScene.tscn") as PackedScene
+	_assert(mp_sc != null, "Failed to load MultiplayerScene.tscn")
+	var mp_inst := mp_sc.instantiate()
+	add_child(mp_inst)
+	await get_tree().process_frame
+	mp_inst.queue_free()
 	await get_tree().process_frame
 
 	var race_sc := load("res://scenes/RaceScene.tscn") as PackedScene

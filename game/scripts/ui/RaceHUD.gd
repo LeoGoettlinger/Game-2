@@ -10,6 +10,7 @@ var _lap_label: Label
 var _track_label: Label
 var _time_label: Label
 var _best_label: Label
+var _split_label: Label
 var _drift_label: Label
 var _slipstream_label: Label
 var _wrong_way_label: Label
@@ -21,6 +22,7 @@ var _tacho: TachometerControl
 var _minimap: MinimapControl
 
 var _banner_timer: float = 0.0
+var _split_timer: float = 0.0
 var _countdown_fade: float = 0.0
 var _boost_visual: float = 0.0
 var _hint_fade: float = 8.0
@@ -37,6 +39,7 @@ func _ready() -> void:
 	EventBus.wrong_way_changed.connect(_on_wrong_way)
 	EventBus.slipstream_changed.connect(_on_slipstream)
 	EventBus.hud_banner_requested.connect(_on_banner_requested)
+	EventBus.sector_split_updated.connect(_on_sector_split)
 	EventBus.camera_mode_changed.connect(_on_camera_changed)
 	EventBus.settings_changed.connect(_apply_visibility_settings)
 
@@ -45,7 +48,10 @@ func bind_race(rm: RaceManager) -> void:
 	_race_manager = rm
 	_hint_fade = 8.5
 	_banner_timer = 0.0
+	_split_timer = 0.0
 	_banner_label.visible = false
+	if _split_label != null:
+		_split_label.visible = false
 	_wrong_way_label.visible = false
 	_slipstream_label.visible = false
 	_drift_label.visible = false
@@ -130,6 +136,13 @@ func _build_hud() -> void:
 	_best_label.add_theme_font_size_override("font_size", 15)
 	_best_label.add_theme_color_override("font_color", UITheme.COL_CYAN)
 	tr_vbox.add_child(_best_label)
+
+	_split_label = Label.new()
+	_split_label.text = ""
+	_split_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_split_label.add_theme_font_size_override("font_size", 16)
+	_split_label.visible = false
+	tr_vbox.add_child(_split_label)
 
 	# CENTER: Countdown, Event Banner, Wrong Way, Drift Combo, Slipstream
 	var center_vbox := VBoxContainer.new()
@@ -260,6 +273,14 @@ func _process(dt: float) -> void:
 		if _banner_timer <= 0.0:
 			_banner_label.visible = false
 
+	# Live Sector Split delta timer
+	if _split_timer > 0.0:
+		_split_timer -= dt
+		if _split_label != null:
+			_split_label.modulate.a = clampf(_split_timer * 1.4, 0.0, 1.0)
+			if _split_timer <= 0.0:
+				_split_label.visible = false
+
 	# Controls hint fade-out after initial seconds of racing
 	if _race_manager.race_phase == 1 and _hint_fade > 0.0:
 		_hint_fade -= dt
@@ -296,10 +317,15 @@ func _on_countdown_tick(step: int) -> void:
 		_countdown_label.text = str(step)
 		_countdown_label.add_theme_color_override("font_color", UITheme.COL_GOLD)
 		_countdown_fade = 0.95
+		if step == 1 and _hint_label != null:
+			_hint_label.text = Localization.t("hud_launch_hint")
+			_hint_label.modulate.a = 0.95
 	else:
 		_countdown_label.text = Localization.t("hud_go")
 		_countdown_label.add_theme_color_override("font_color", Color(0.2, 1.0, 0.45))
 		_countdown_fade = 1.15
+		if _hint_label != null:
+			_hint_label.text = Localization.t("hud_controls_hint")
 
 
 func _on_drift_score(active_points: int, tier: int) -> void:
@@ -350,3 +376,18 @@ func _on_banner_requested(text: String, color: Color, duration: float) -> void:
 	_banner_label.visible = true
 	_banner_label.modulate.a = 1.0
 	_banner_timer = duration
+
+
+func _on_sector_split(sector_idx: int, delta_sec: float, has_ref: bool) -> void:
+	if _split_label == null:
+		return
+	if not has_ref:
+		_split_label.text = "%s%d  SET" % [Localization.t("hud_sector"), sector_idx]
+		_split_label.add_theme_color_override("font_color", UITheme.COL_CYAN)
+	else:
+		var sign_s: String = "+" if delta_sec >= 0.0 else ""
+		_split_label.text = "%s%d  %s%.2fs" % [Localization.t("hud_sector"), sector_idx, sign_s, delta_sec]
+		_split_label.add_theme_color_override("font_color", UITheme.COL_GREEN if delta_sec <= 0.0 else UITheme.COL_RED)
+	_split_label.visible = true
+	_split_label.modulate.a = 1.0
+	_split_timer = 2.6

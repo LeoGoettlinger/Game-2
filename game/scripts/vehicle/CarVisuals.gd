@@ -17,6 +17,11 @@ var _sparks_emitter: CPUParticles3D
 var _flame_left: CPUParticles3D
 var _flame_right: CPUParticles3D
 var _headlight_spot: SpotLight3D
+var _shadow_quad: MeshInstance3D
+var _underglow_quad: MeshInstance3D
+var _nameplate: Label3D
+var _backfire_timer: float = 0.0
+var _showroom_rev: bool = false
 
 # Pooled road skidmark quads (attached to world/parent scene)
 var _skid_container: Node3D
@@ -82,15 +87,87 @@ func setup(car_data: Dictionary, livery_index: int = 0, is_ghost: bool = false, 
 		wheel_meshes.append(w_spin)
 
 	if not is_ghost:
+		_setup_contact_shadow(is_night)
 		_setup_particles()
 		if is_night:
 			_headlight_spot = SpotLight3D.new()
 			_headlight_spot.light_color = Color(1.0, 0.96, 0.86)
-			_headlight_spot.light_energy = 5.5
-			_headlight_spot.spot_range = 75.0
-			_headlight_spot.spot_angle = 44.0
+			_headlight_spot.light_energy = 6.2
+			_headlight_spot.spot_range = 82.0
+			_headlight_spot.spot_angle = 46.0
 			_headlight_spot.position = Vector3(0.0, 0.65, -2.0)
 			chassis_pivot.add_child(_headlight_spot)
+
+
+func _setup_contact_shadow(is_night: bool) -> void:
+	var sh_mat := StandardMaterial3D.new()
+	if ResourceLoader.exists("res://assets/textures/car_shadow.png"):
+		sh_mat.albedo_texture = load("res://assets/textures/car_shadow.png") as Texture2D
+	sh_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sh_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sh_mat.albedo_color = Color(0.04, 0.05, 0.09, 0.85)
+	sh_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	sh_mat.render_priority = -1
+
+	var sh_mesh := PlaneMesh.new()
+	sh_mesh.size = Vector2(2.65, 5.10)
+	sh_mesh.material = sh_mat
+
+	_shadow_quad = MeshInstance3D.new()
+	_shadow_quad.name = "ContactShadow"
+	_shadow_quad.mesh = sh_mesh
+	_shadow_quad.position = Vector3(0.0, 0.045, 0.02)
+	add_child(_shadow_quad)
+
+	if is_night:
+		var ug_mat := StandardMaterial3D.new()
+		if ResourceLoader.exists("res://assets/textures/car_shadow.png"):
+			ug_mat.albedo_texture = load("res://assets/textures/car_shadow.png") as Texture2D
+		ug_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		ug_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		ug_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		ug_mat.albedo_color = Color(0.0, 0.82, 1.0, 0.34)
+		ug_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+
+		var ug_mesh := PlaneMesh.new()
+		ug_mesh.size = Vector2(2.95, 5.35)
+		ug_mesh.material = ug_mat
+
+		_underglow_quad = MeshInstance3D.new()
+		_underglow_quad.name = "NeonUnderglow"
+		_underglow_quad.mesh = ug_mesh
+		_underglow_quad.position = Vector3(0.0, 0.055, 0.0)
+		add_child(_underglow_quad)
+
+
+func setup_nameplate(label_text: String, is_human_online: bool = false) -> void:
+	if _nameplate != null and is_instance_valid(_nameplate):
+		_nameplate.queue_free()
+	_nameplate = Label3D.new()
+	_nameplate.name = "Nameplate"
+	_nameplate.text = label_text
+	_nameplate.position = Vector3(0.0, 2.25, 0.0)
+	_nameplate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_nameplate.no_depth_test = false
+	_nameplate.fixed_size = false
+	_nameplate.pixel_size = 0.0085
+	_nameplate.font_size = 38 if is_human_online else 30
+	_nameplate.outline_size = 10
+	_nameplate.modulate = Color(0.15, 0.95, 1.0, 0.96) if is_human_online else Color(0.92, 0.94, 0.98, 0.80)
+	_nameplate.outline_modulate = Color(0.04, 0.06, 0.11, 0.95)
+	add_child(_nameplate)
+
+
+func trigger_backfire() -> void:
+	_backfire_timer = 0.14
+
+
+func set_showroom_rev(active: bool) -> void:
+	_showroom_rev = active
+	if _flame_left != null:
+		_flame_left.emitting = active
+	if _flame_right != null:
+		_flame_right.emitting = active
 
 
 func setup_skidmark_pool(world_parent: Node3D) -> void:
@@ -162,8 +239,10 @@ func update_from_physics(phys: CarPhysics, dt: float) -> void:
 				_:
 					_sparks_emitter.color = pal["drift3"]
 
-	# Nitro & Mini-Turbo Exhaust Flames
-	var emit_flame := phys.nitro_active or phys.mini_turbo_timer > 0.0
+	# Nitro, Mini-Turbo & Gear-Shift Backfire Exhaust Flames
+	if _backfire_timer > 0.0:
+		_backfire_timer = maxf(0.0, _backfire_timer - dt)
+	var emit_flame := phys.nitro_active or phys.mini_turbo_timer > 0.0 or _backfire_timer > 0.0 or _showroom_rev
 	if _flame_left != null:
 		_flame_left.emitting = emit_flame
 		_flame_right.emitting = emit_flame

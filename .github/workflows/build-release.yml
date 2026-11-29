@@ -9,9 +9,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g. 1.0.0)'
+        description: 'Release version (e.g. 2.0.0)'
         required: false
-        default: '1.0.0'
+        default: '2.0.0'
         type: string
       create_release:
         description: 'Also publish a GitHub Release with direct download links'
@@ -25,6 +25,7 @@ permissions:
 env:
   GODOT_VERSION: "4.4.1-stable"
   GODOT_TEMPLATE_DIR: "4.4.1.stable"
+  CLOUDFLARED_VERSION: "2026.11.2"
 
 jobs:
   determine-version:
@@ -48,7 +49,7 @@ jobs:
             echo "tag=${RAW_TAG}" >> "$GITHUB_OUTPUT"
             echo "should_release=true" >> "$GITHUB_OUTPUT"
           else
-            VER="${{ github.event.inputs.version || '1.0.0' }}"
+            VER="${{ github.event.inputs.version || '2.0.0' }}"
             echo "version=${VER}" >> "$GITHUB_OUTPUT"
             echo "tag=v${VER}" >> "$GITHUB_OUTPUT"
             if [[ "${{ github.event.inputs.create_release }}" == "true" ]]; then
@@ -114,13 +115,15 @@ jobs:
           unzip -q /tmp/templates.tpz -d /tmp/templates
           mv /tmp/templates/templates/* "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/"
 
-      - name: Export Godot Linux x86_64 Binary
+      - name: Export Godot Linux x86_64 Binary & Bundle cloudflared
         run: |
           mkdir -p builds/linux dist
           timeout 180 godot --headless --path game --import --quit
           timeout 180 godot --headless --path game --export-release "Linux" ../builds/linux/ApexHorizon.x86_64
           chmod +x builds/linux/ApexHorizon.x86_64
-          ls -lh builds/linux/ApexHorizon.x86_64
+          curl -fsSL "https://github.com/cloudflare/cloudflared/releases/download/${CLOUDFLARED_VERSION}/cloudflared-linux-amd64" -o builds/linux/cloudflared
+          chmod +x builds/linux/cloudflared
+          ls -lh builds/linux/ApexHorizon.x86_64 builds/linux/cloudflared
 
       - name: Build Debian Package (.deb)
         run: |
@@ -218,6 +221,8 @@ jobs:
         shell: pwsh
         run: |
           $ver = "${{ needs.determine-version.outputs.version }}"
+          Invoke-WebRequest -Uri "https://github.com/cloudflare/cloudflared/releases/download/$env:CLOUDFLARED_VERSION/cloudflared-windows-amd64.exe" -OutFile "builds\windows\cloudflared.exe"
+          Get-Item "builds\windows\cloudflared.exe"
           dotnet tool install --global wix --version 5.0.2
           $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
           wix --version
@@ -225,6 +230,7 @@ jobs:
             -arch x64 `
             -d "ProductVersion=${ver}.0" `
             -d "GameExePath=builds\windows\ApexHorizon.exe" `
+            -d "CloudflaredExePath=builds\windows\cloudflared.exe" `
             -o "dist\ApexHorizon-${ver}-windows-x86_64.msi"
           Get-Item "dist\ApexHorizon-${ver}-windows-x86_64.msi"
 
@@ -281,6 +287,16 @@ jobs:
             echo "::error::EXPORT_FAIL (rc=$RC2): $ERR_SUMMARY"
             exit 1
           fi
+
+          # Download & lipo-merge official universal cloudflared binary for Apple Silicon + Intel
+          mkdir -p /tmp/cf_amd64 /tmp/cf_arm64
+          curl -fsSL "https://github.com/cloudflare/cloudflared/releases/download/${CLOUDFLARED_VERSION}/cloudflared-darwin-amd64.tgz" -o /tmp/cf_amd64.tgz
+          curl -fsSL "https://github.com/cloudflare/cloudflared/releases/download/${CLOUDFLARED_VERSION}/cloudflared-darwin-arm64.tgz" -o /tmp/cf_arm64.tgz
+          tar -xzf /tmp/cf_amd64.tgz -C /tmp/cf_amd64
+          tar -xzf /tmp/cf_arm64.tgz -C /tmp/cf_arm64
+          lipo -create /tmp/cf_amd64/cloudflared /tmp/cf_arm64/cloudflared -output builds/macos/cloudflared
+          chmod +x builds/macos/cloudflared
+          file builds/macos/cloudflared
 
           chmod +x packaging/macos/build_dmg.sh
           ./packaging/macos/build_dmg.sh "${{ needs.determine-version.outputs.version }}" builds/macos/ApexHorizon.zip dist > /tmp/macos_dmg.log 2>&1

@@ -21,6 +21,9 @@ mkdir -p \
   "$PKG_DIR/usr/share/icons/hicolor/64x64/apps"
 
 install -m 755 "$BINARY" "$PKG_DIR/opt/apex-horizon/ApexHorizon.x86_64"
+if [ -f "builds/linux/cloudflared" ]; then
+  install -m 755 "builds/linux/cloudflared" "$PKG_DIR/opt/apex-horizon/cloudflared"
+fi
 
 cat > "$PKG_DIR/usr/bin/apex-horizon" <<'EOF'
 #!/usr/bin/env sh

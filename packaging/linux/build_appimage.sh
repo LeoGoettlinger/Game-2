@@ -18,6 +18,9 @@ mkdir -p \
   "$APPDIR/usr/share/icons/hicolor/512x512/apps"
 
 install -m 755 "$BINARY" "$APPDIR/usr/bin/ApexHorizon.x86_64"
+if [ -f "builds/linux/cloudflared" ]; then
+  install -m 755 "builds/linux/cloudflared" "$APPDIR/usr/bin/cloudflared"
+fi
 ln -sf "ApexHorizon.x86_64" "$APPDIR/usr/bin/apex-horizon"
 install -m 644 packaging/linux/com.apexhorizon.ApexHorizon.desktop \
   "$APPDIR/com.apexhorizon.ApexHorizon.desktop"

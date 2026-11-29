@@ -42,6 +42,7 @@ func create_default_data() -> Dictionary:
 	var sys_lang := "de" if OS.get_locale_language().to_lower() == "de" else "en"
 	return {
 		"version": SAVE_VERSION,
+		"player_name": "APEX DRIVER",
 		"credits": 250,
 		"unlocked_cars": ["solaris_gt", "kaze_drifter"],
 		"selected_car": "solaris_gt",
@@ -143,6 +144,19 @@ func get_selected_car() -> String:
 	if not is_car_unlocked(cid):
 		return "solaris_gt"
 	return cid
+
+
+func get_player_name() -> String:
+	var n: String = str(data.get("player_name", "APEX DRIVER")).strip_edges()
+	return n if not n.is_empty() else "APEX DRIVER"
+
+
+func set_player_name(new_name: String) -> void:
+	var clean: String = new_name.strip_edges().substr(0, 18)
+	if clean.is_empty():
+		clean = "APEX DRIVER"
+	data["player_name"] = clean
+	save_game()
 
 
 func set_selected_car(car_id: String) -> void:

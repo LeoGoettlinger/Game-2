@@ -13,10 +13,16 @@ Every single 3D model, texture, icon, sound effect, and synthwave racing music t
   2. **Alpine Pass** — Bavarian mountain circuit with dramatic elevation climbs, snow-dusted pines, chalets & hairpins
   3. **Canyon Rush** — Red rock desert speedway with high-speed banked drift bowls & mesas
   4. **Neon Metro** — Midnight cyberpunk expressway with glowing neon arches, skyscrapers & tight chicanes
-- **5 Handcrafted 3D Vehicles** (`SOLARIS GT`, `KAZE DRIFTER`, `TITAN V8`, `AERO VECTOR`, `APEX PROTOTYPE`) with rotating/steering 3D wheels, suspension body roll & pitch, brake lights, drift smoke, tiered sparks, exhaust flames, and 5 selectable paint liveries each in the **3D Showroom Garage**.
-- **3-Tier Drift-to-Boost, Nitro Afterburner & Slipstream Drafting** running on a crisp, deterministic 60Hz arcade-sim physics core.
-- **3 Game Modes**:
+- **5 Handcrafted 3D Vehicles** (`SOLARIS GT`, `KAZE DRIFTER`, `TITAN V8`, `AERO VECTOR`, `APEX PROTOTYPE`) with contact drop shadows, night neon underglow, gear-shift exhaust backfire flames, rotating/steering 3D wheels, suspension body roll & pitch, floating 3D driver nameplates, brake lights, drift smoke, tiered sparks, and 5 selectable paint liveries + interactive **Rev Engine** sound/flame test in the **3D Showroom Garage**.
+- **3-Tier Drift-to-Boost, Perfect Launch Start-Line Boost, Live 4-Sector Split Timers, Overtake Callouts, Nitro Afterburner & Slipstream Drafting** running on a crisp 60Hz arcade-sim physics core.
+- **Online Multiplayer (Zero Port-Forwarding via Cloudflare Quick Tunnels + 4-Digit Host PIN)**:
+  - **Hosten**: Click **Hosten / Host** — Apex Horizon starts a local WebSocket server and automatically opens a Cloudflare Quick Tunnel (`cloudflared`) in the background, displaying **only the clean middle room slug** (e.g. `myapp123`, copyable with 1 click).
+  - **Connecten**: Friends enter **only that short slug** (if someone pastes `https://myapp123.trycloudflare.com`, the game automatically strips `https://` and `.trycloudflare.com` and connects securely over WSS); the joining player immediately sees a **4-digit verification code** on screen.
+  - **Bestätigung beim Host**: The Host receives an instant join-request prompt, types the joining player's 4-digit code — **verified & connected immediately!** Supports up to 6 racers (online friends + optional AI grid fill), live ping display, car/livery selection, and synchronized start-line countdowns.
+  - All desktop installers (`.dmg`, `.flatpak`, `.deb`, `.AppImage`, `.msi`) bundle official `cloudflared` out of the box (and portable `.exe` auto-downloads it on first Host click).
+- **4 Game Modes**:
   - **Grand Prix Championship** (4-round points cup with 5 competitive AI rivals & trophies)
+  - **Online Multiplayer** (Host & Join via Cloudflare Quick Tunnels + 4-digit PIN approval)
   - **Single Race** (custom track, car, laps, Easy / Normal / Pro AI)
   - **Time Trial** (solo hotlapping with Gold / Silver / Bronze medals & translucent **Ghost Car** replay!)
 - **Accessibility & Localization**: Live **English & Deutsch** UI switching, `km/h` & `mph` toggle, Colorblind HUD palettes, click-to-rebind keyboard controls, and full out-of-the-box **Gamepad/Controller** support.

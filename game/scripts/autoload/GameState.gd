@@ -6,6 +6,7 @@ enum State {
 	MAIN_MENU,
 	RACE_SETUP,
 	GARAGE,
+	MULTIPLAYER_LOBBY,
 	COUNTDOWN,
 	RACING,
 	PAUSED,
@@ -16,6 +17,7 @@ enum RaceMode {
 	SINGLE_RACE,
 	CHAMPIONSHIP,
 	TIME_TRIAL,
+	MULTIPLAYER,
 }
 
 enum Difficulty {
@@ -36,6 +38,9 @@ var selected_laps: int = 3
 var champ_active: bool = false
 var champ_round_index: int = 0
 var champ_standings: Dictionary = {} # driver_name -> total_points
+
+# Online Multiplayer active match config
+var mp_race_config: Dictionary = {}
 
 
 func _ready() -> void:
@@ -165,6 +170,23 @@ func goto_garage() -> void:
 	AudioManager.stop_vehicle_audio()
 	change_state(State.GARAGE)
 	_goto_scene("res://scenes/GarageScene.tscn")
+
+
+func goto_multiplayer() -> void:
+	get_tree().paused = false
+	AudioManager.stop_vehicle_audio()
+	change_state(State.MULTIPLAYER_LOBBY)
+	_goto_scene("res://scenes/MultiplayerScene.tscn")
+
+
+func start_multiplayer_race(config: Dictionary) -> void:
+	race_mode = RaceMode.MULTIPLAYER
+	champ_active = false
+	mp_race_config = config.duplicate(true)
+	selected_track_id = str(config.get("track_id", "coastal_sunset"))
+	selected_laps = clampi(int(config.get("laps", 3)), 1, 5)
+	difficulty = clampi(int(config.get("difficulty", int(Difficulty.NORMAL))), 0, 2) as Difficulty
+	_goto_scene("res://scenes/RaceScene.tscn")
 
 
 func _goto_scene(path: String) -> void:

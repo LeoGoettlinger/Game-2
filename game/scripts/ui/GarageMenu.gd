@@ -18,7 +18,10 @@ var _car_desc_lbl: Label
 var _stats_vbox: VBoxContainer
 var _livery_hbox: HBoxContainer
 var _action_btn: Button
+var _rev_btn: Button
 var _status_lbl: Label
+var _rev_timer: float = 0.0
+var _rev_player: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -235,11 +238,30 @@ func _build_ui_overlay() -> void:
 	_status_lbl.add_theme_color_override("font_color", UITheme.COL_ACCENT)
 	vb.add_child(_status_lbl)
 
+	var act_row := HBoxContainer.new()
+	act_row.add_theme_constant_override("separation", 10)
+	vb.add_child(act_row)
+
+	_rev_btn = Button.new()
+	_rev_btn.text = "🔥 " + Localization.t("garage_rev_engine")
+	_rev_btn.custom_minimum_size = Vector2(150, 50)
+	_rev_btn.add_theme_font_size_override("font_size", 15)
+	UITheme.style_button(_rev_btn, false, UITheme.COL_GOLD)
+	_rev_btn.pressed.connect(_on_rev_engine)
+	act_row.add_child(_rev_btn)
+
 	_action_btn = Button.new()
+	_action_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_action_btn.custom_minimum_size = Vector2(0, 50)
 	_action_btn.add_theme_font_size_override("font_size", 19)
 	_action_btn.pressed.connect(_on_action_pressed)
-	vb.add_child(_action_btn)
+	act_row.add_child(_action_btn)
+
+	_rev_player = AudioStreamPlayer.new()
+	_rev_player.bus = "Engine"
+	if ResourceLoader.exists("res://assets/audio/sfx/engine_loop.wav"):
+		_rev_player.stream = load("res://assets/audio/sfx/engine_loop.wav") as AudioStream
+	add_child(_rev_player)
 
 
 func _show_car(index: int) -> void:
@@ -362,8 +384,39 @@ func _unhandled_input(event: InputEvent) -> void:
 		GameState.goto_main_menu()
 
 
+func _on_rev_engine() -> void:
+	_rev_timer = 1.35
+	var car := _cars[_current_idx]
+	var base_pitch: float = float(car.get("engine_pitch_base", 0.95))
+	AudioManager.play_sfx("nitro_burst", -8.0, base_pitch * 1.15)
+	if _rev_player != null and _rev_player.stream != null:
+		_rev_player.volume_db = -7.0
+		_rev_player.pitch_scale = base_pitch * 0.95
+		_rev_player.play()
+	if _car_visuals != null:
+		_car_visuals.set_showroom_rev(true)
+
+
 func _process(dt: float) -> void:
 	if _turntable != null:
 		if not _dragging:
 			_manual_yaw += dt * 0.45
 		_turntable.rotation.y = _manual_yaw
+
+	if _rev_timer > 0.0:
+		_rev_timer -= dt
+		var car := _cars[_current_idx]
+		var base_pitch: float = float(car.get("engine_pitch_base", 0.95))
+		var t_norm: float = clampf(1.0 - (_rev_timer / 1.35), 0.0, 1.0)
+		var env_pitch: float = sin(t_norm * PI)
+		if _rev_player != null and _rev_player.playing:
+			_rev_player.pitch_scale = base_pitch * (0.95 + env_pitch * 1.15)
+			_rev_player.volume_db = lerpf(-16.0, -4.0, env_pitch)
+		if _car_visuals != null:
+			_car_visuals.position.y = sin(t_norm * 45.0) * 0.012 * env_pitch
+		if _rev_timer <= 0.0:
+			if _rev_player != null:
+				_rev_player.stop()
+			if _car_visuals != null:
+				_car_visuals.position.y = 0.0
+				_car_visuals.set_showroom_rev(false)

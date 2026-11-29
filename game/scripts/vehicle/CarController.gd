@@ -7,12 +7,14 @@ var display_name: String = "YOU"
 var car_id: String = "solaris_gt"
 var car_name: String = "SOLARIS GT"
 var is_player: bool = false
+var is_remote_networked: bool = false
+var is_human_racer: bool = false
 
 var physics: CarPhysics
 var visuals: CarVisuals
 var ai_driver: AIDriver
 
-# Lap & Checkpoint Progress
+# Lap, Checkpoint & Sector Split Progress
 var current_lap: int = 1
 var completed_laps: int = 0
 var checkpoint_mask: int = 0 # 4 bits: 20%, 45%, 70%, 90%
@@ -22,6 +24,17 @@ var best_lap_time: float = 0.0
 var finished: bool = false
 var finish_time: float = 0.0
 var race_position: int = 1
+
+var _lap_splits: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var _best_splits: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var _prev_gear: int = 1
+
+# Remote interpolation targets (Online Multiplayer)
+var _net_has_state: bool = false
+var _net_target_pos: Vector3 = Vector3.ZERO
+var _net_target_vel: Vector3 = Vector3.ZERO
+var _net_target_yaw: float = 0.0
+var _net_progress: float = 0.0
 
 var _prev_spline_dist: float = 0.0
 var _prev_wrong_way: bool = false
@@ -40,12 +53,16 @@ func setup(
 	difficulty: int,
 	slot_index: int,
 	is_night: bool,
-	world_parent: Node3D
+	world_parent: Node3D,
+	p_is_remote_networked: bool = false,
+	p_is_human_racer: bool = false
 ) -> void:
 	racer_id = p_racer_id
 	display_name = p_display_name
 	car_id = p_car_id
 	is_player = p_is_player
+	is_remote_networked = p_is_remote_networked
+	is_human_racer = p_is_player or p_is_human_racer
 
 	var car_data := DataManager.get_car(car_id)
 	car_name = str(car_data.get("name", car_id))
@@ -59,8 +76,10 @@ func setup(
 	visuals.setup(car_data, livery_index, false, is_night)
 	if is_player:
 		visuals.setup_skidmark_pool(world_parent)
+	else:
+		visuals.setup_nameplate(display_name, is_human_racer)
 
-	if not is_player:
+	if not is_player and not is_remote_networked:
 		ai_driver = AIDriver.new()
 		ai_driver.configure(ai_cfg, difficulty, slot_index)
 
@@ -69,6 +88,11 @@ func place_on_grid(spline: TrackSpline, start_dist: float, lat_offset: float) ->
 	physics.place_on_spline(spline, start_dist, lat_offset)
 	global_transform = physics.get_world_transform()
 	_prev_spline_dist = physics.spline_distance
+	_net_target_pos = physics.world_pos
+	_net_target_yaw = physics.heading_yaw
+	_net_target_vel = Vector3.ZERO
+	_net_has_state = false
+	_net_progress = start_dist - spline.total_length if start_dist > spline.total_length * 0.75 else start_dist
 	current_lap = 1
 	completed_laps = 0
 	checkpoint_mask = 0
@@ -77,14 +101,92 @@ func place_on_grid(spline: TrackSpline, start_dist: float, lat_offset: float) ->
 	best_lap_time = 0.0
 	finished = false
 	finish_time = 0.0
+	_lap_splits = [0.0, 0.0, 0.0, 0.0]
+	_best_splits = [0.0, 0.0, 0.0, 0.0]
+	_prev_gear = 1
 
 
 func get_total_progress(track_length: float) -> float:
+	if is_remote_networked and _net_has_state:
+		return _net_progress
 	# Handle cars sitting behind start line before lap 1 starts
 	var s := physics.spline_distance
 	if completed_laps == 0 and checkpoint_mask == 0 and s > track_length * 0.75:
 		return s - track_length
 	return float(completed_laps) * track_length + s
+
+
+func export_network_state(track_length: float) -> Dictionary:
+	return {
+		"id": racer_id,
+		"x": snappedf(physics.world_pos.x, 0.01),
+		"y": snappedf(physics.world_pos.y, 0.01),
+		"z": snappedf(physics.world_pos.z, 0.01),
+		"yaw": snappedf(physics.heading_yaw, 0.002),
+		"vx": snappedf(physics.velocity.x, 0.05),
+		"vz": snappedf(physics.velocity.z, 0.05),
+		"st": snappedf(physics.steer_angle, 0.01),
+		"dr": physics.is_drifting,
+		"dt": physics.drift_tier,
+		"ni": physics.nitro_active,
+		"mt": physics.mini_turbo_timer > 0.0,
+		"br": physics.is_braking,
+		"lap": current_lap,
+		"cl": completed_laps,
+		"pr": snappedf(get_total_progress(track_length), 0.1),
+		"fin": finished,
+		"ft": snappedf(finish_time, 0.01),
+		"bl": snappedf(best_lap_time, 0.01),
+	}
+
+
+func apply_network_state(d: Dictionary) -> void:
+	_net_has_state = true
+	_net_target_pos = Vector3(float(d.get("x", physics.world_pos.x)), float(d.get("y", physics.world_pos.y)), float(d.get("z", physics.world_pos.z)))
+	_net_target_vel = Vector3(float(d.get("vx", 0.0)), 0.0, float(d.get("vz", 0.0)))
+	_net_target_yaw = float(d.get("yaw", physics.heading_yaw))
+	physics.steer_angle = float(d.get("st", 0.0))
+	physics.is_drifting = bool(d.get("dr", false))
+	physics.drift_tier = int(d.get("dt", 0))
+	physics.nitro_active = bool(d.get("ni", false))
+	physics.mini_turbo_timer = 0.25 if bool(d.get("mt", false)) else 0.0
+	physics.is_braking = bool(d.get("br", false))
+	current_lap = int(d.get("lap", current_lap))
+	completed_laps = int(d.get("cl", completed_laps))
+	_net_progress = float(d.get("pr", _net_progress))
+	finished = bool(d.get("fin", finished))
+	finish_time = float(d.get("ft", finish_time))
+	best_lap_time = float(d.get("bl", best_lap_time))
+
+
+func step_remote_interpolated(dt: float, spline: TrackSpline) -> void:
+	if _net_has_state:
+		# Dead-reckon target slightly along velocity for buttery motion between 25Hz packets
+		_net_target_pos += _net_target_vel * dt * 0.65
+		var dist_err: float = physics.world_pos.distance_to(_net_target_pos)
+		if dist_err > 18.0:
+			physics.world_pos = _net_target_pos
+			physics.heading_yaw = _net_target_yaw
+		else:
+			physics.world_pos = physics.world_pos.lerp(_net_target_pos, clampf(dt * 14.0, 0.0, 1.0))
+			var yaw_diff: float = wrapf(_net_target_yaw - physics.heading_yaw, -PI, PI)
+			physics.heading_yaw = wrapf(physics.heading_yaw + yaw_diff * clampf(dt * 14.0, 0.0, 1.0), -PI, PI)
+		physics.velocity = _net_target_vel
+		physics.speed_mps = _net_target_vel.length()
+		physics.forward_speed = physics.speed_mps
+		physics.wheel_spin = wrapf(physics.wheel_spin + (physics.speed_mps / CarPhysics.WHEEL_RADIUS) * dt, 0.0, TAU)
+		var proj := spline.project_point(physics.world_pos, physics.spline_index)
+		physics.spline_index = int(proj["index"])
+		physics.spline_distance = float(proj["distance"])
+		physics.lateral_offset = float(proj["lateral"])
+		var f: Dictionary = proj["frame"]
+		physics.surface_up = f["up"]
+		physics.surface_forward = f["forward"]
+		physics.surface_right = f["right"]
+		physics.world_pos.y = (f["pos"] as Vector3).y + physics.surface_right.y * physics.lateral_offset
+
+	global_transform = physics.get_world_transform()
+	visuals.update_from_physics(physics, dt)
 
 
 func step_vehicle(
@@ -119,6 +221,9 @@ func step_vehicle(
 	_update_slipstream(dt, all_cars)
 
 	var events := physics.step(dt, input_state, spline, boost_pad_distances, can_drive)
+	if physics.gear > _prev_gear and physics.forward_speed > 26.0:
+		visuals.trigger_backfire()
+	_prev_gear = physics.gear
 	global_transform = physics.get_world_transform()
 	visuals.update_from_physics(physics, dt)
 
@@ -210,14 +315,29 @@ func _update_slipstream(dt: float, all_cars: Array) -> void:
 func _update_lap_progress(track_length: float, total_laps: int) -> Dictionary:
 	var cur := physics.spline_distance
 	var frac := cur / maxf(1.0, track_length)
+	var hit_sector: int = -1
 	if frac >= 0.18 and frac < 0.38:
+		if (checkpoint_mask & 1) == 0:
+			hit_sector = 0
 		checkpoint_mask |= 1
 	elif frac >= 0.42 and frac < 0.62:
+		if (checkpoint_mask & 2) == 0:
+			hit_sector = 1
 		checkpoint_mask |= 2
 	elif frac >= 0.66 and frac < 0.85:
+		if (checkpoint_mask & 4) == 0:
+			hit_sector = 2
 		checkpoint_mask |= 4
 	elif frac >= 0.86:
+		if (checkpoint_mask & 8) == 0:
+			hit_sector = 3
 		checkpoint_mask |= 8
+
+	if hit_sector >= 0 and is_player:
+		_lap_splits[hit_sector] = lap_timer
+		if _best_splits[hit_sector] > 0.0:
+			var delta_sec: float = lap_timer - _best_splits[hit_sector]
+			EventBus.sector_split_updated.emit(hit_sector, delta_sec)
 
 	var result := {}
 	# Detect clean crossing from end of lap (> 82%) to start (< 20%) with all 4 checkpoints hit
@@ -227,9 +347,13 @@ func _update_lap_progress(track_length: float, total_laps: int) -> Dictionary:
 		if best_lap_time <= 0.0 or finished_lap_time < best_lap_time:
 			best_lap_time = finished_lap_time
 			is_best = true
+			for s_i in range(4):
+				if _lap_splits[s_i] > 0.0:
+					_best_splits[s_i] = _lap_splits[s_i]
 		completed_laps += 1
 		checkpoint_mask = 0
 		lap_timer = 0.0
+		_lap_splits = [0.0, 0.0, 0.0, 0.0]
 
 		result = {
 			"lap_completed": completed_laps,

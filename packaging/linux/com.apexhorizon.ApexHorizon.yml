@@ -5,6 +5,7 @@ sdk: org.freedesktop.Sdk
 command: apex-horizon
 finish-args:
   - --share=ipc
+  - --share=network
   - --socket=fallback-x11
   - --socket=wayland
   - --socket=pulseaudio
@@ -16,6 +17,7 @@ modules:
     buildsystem: simple
     build-commands:
       - install -Dm755 ApexHorizon.x86_64 /app/bin/ApexHorizon.x86_64
+      - install -Dm755 cloudflared /app/bin/cloudflared
       - |
         cat << 'EOF' > /app/bin/apex-horizon
         #!/bin/sh
@@ -30,6 +32,8 @@ modules:
     sources:
       - type: file
         path: ../../builds/linux/ApexHorizon.x86_64
+      - type: file
+        path: ../../builds/linux/cloudflared
       - type: file
         path: com.apexhorizon.ApexHorizon.desktop
       - type: file

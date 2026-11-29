@@ -58,6 +58,12 @@ func _build_ui() -> void:
 	_restart_btn = Button.new()
 	UITheme.style_button(_restart_btn, false, UITheme.COL_CYAN)
 	_restart_btn.pressed.connect(func():
+		if GameState.race_mode == GameState.RaceMode.MULTIPLAYER:
+			if NetworkManager.is_host():
+				NetworkManager.host_return_to_lobby()
+			else:
+				GameState.goto_multiplayer()
+			return
 		var rm := get_tree().current_scene as RaceManager
 		if rm != null:
 			rm.restart_race()
@@ -74,6 +80,8 @@ func _build_ui() -> void:
 	_menu_btn = Button.new()
 	UITheme.style_button(_menu_btn, false, UITheme.COL_ACCENT)
 	_menu_btn.pressed.connect(func():
+		if GameState.race_mode == GameState.RaceMode.MULTIPLAYER:
+			NetworkManager.stop_session(false)
 		GameState.goto_main_menu()
 	)
 	vbox.add_child(_menu_btn)
@@ -88,6 +96,9 @@ func _build_ui() -> void:
 func _refresh_texts() -> void:
 	_title_lbl.text = Localization.t("pause_title")
 	_resume_btn.text = Localization.t("btn_resume")
-	_restart_btn.text = Localization.t("btn_restart")
+	if GameState.race_mode == GameState.RaceMode.MULTIPLAYER:
+		_restart_btn.text = Localization.t("mp_return_lobby")
+	else:
+		_restart_btn.text = Localization.t("btn_restart")
 	_settings_btn.text = Localization.t("menu_settings")
 	_menu_btn.text = Localization.t("btn_main_menu")

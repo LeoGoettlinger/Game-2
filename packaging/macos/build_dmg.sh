@@ -32,10 +32,13 @@ else
   exit 1
 fi
 
-# Ensure crisp multi-resolution custom .icns icon is embedded in bundle Resources
+# Ensure crisp multi-resolution custom .icns icon and universal cloudflared binary are embedded in bundle Resources
+mkdir -p "$DMG_ROOT/Apex Horizon.app/Contents/Resources"
 if [ -f "packaging/icons/icon.icns" ]; then
-  mkdir -p "$DMG_ROOT/Apex Horizon.app/Contents/Resources"
   cp "packaging/icons/icon.icns" "$DMG_ROOT/Apex Horizon.app/Contents/Resources/icon.icns"
+fi
+if [ -f "builds/macos/cloudflared" ]; then
+  install -m 755 "builds/macos/cloudflared" "$DMG_ROOT/Apex Horizon.app/Contents/Resources/cloudflared"
 fi
 
 # Clear extended attributes & ad-hoc sign so Apple Silicon Macs launch cleanly

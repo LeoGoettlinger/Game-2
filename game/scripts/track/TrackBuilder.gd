@@ -13,12 +13,21 @@ var spline: TrackSpline
 var track_data: Dictionary = {}
 var boost_pad_distances: Array[float] = []
 var start_light_materials: Array[StandardMaterial3D] = []
+var _boost_pad_mat: StandardMaterial3D = null
+var _anim_time: float = 0.0
+
+
+func _process(delta: float) -> void:
+	_anim_time += delta
+	if _boost_pad_mat != null:
+		_boost_pad_mat.emission_energy_multiplier = 1.65 + 0.65 * sin(_anim_time * 5.2)
 
 
 func build_track(data: Dictionary) -> TrackSpline:
 	track_data = data
 	boost_pad_distances.clear()
 	start_light_materials.clear()
+	_boost_pad_mat = null
 
 	for child in get_children():
 		child.queue_free()
@@ -27,6 +36,7 @@ func build_track(data: Dictionary) -> TrackSpline:
 	spline.build_from_control_points(data.get("control_points", []), 4.5)
 
 	_build_environment()
+	_build_sky_features()
 	_build_world_ground()
 	_build_road_mesh()
 	_build_start_finish_strip()
@@ -516,14 +526,14 @@ func _build_start_gantry() -> void:
 
 func _build_boost_pads() -> void:
 	var pads: Array = track_data.get("boost_pads", [])
-	var pad_mat := StandardMaterial3D.new()
+	_boost_pad_mat = StandardMaterial3D.new()
 	var tex := _load_tex("res://assets/textures/boost_pad.png")
-	pad_mat.albedo_texture = tex
-	pad_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	pad_mat.emission_enabled = true
-	pad_mat.emission_texture = tex
-	pad_mat.emission_energy_multiplier = 1.9
-	pad_mat.roughness = 0.2
+	_boost_pad_mat.albedo_texture = tex
+	_boost_pad_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_boost_pad_mat.emission_enabled = true
+	_boost_pad_mat.emission_texture = tex
+	_boost_pad_mat.emission_energy_multiplier = 1.9
+	_boost_pad_mat.roughness = 0.2
 
 	for frac in pads:
 		var dist := float(frac) * spline.total_length
@@ -531,13 +541,83 @@ func _build_boost_pads() -> void:
 		var f := spline.sample_at_distance(dist)
 		var pm := PlaneMesh.new()
 		pm.size = Vector2(4.2, 11.0)
-		pm.material = pad_mat
+		pm.material = _boost_pad_mat
 		var mi := MeshInstance3D.new()
 		mi.name = "BoostPad"
 		mi.mesh = pm
 		mi.transform = _frame_transform(f)
 		mi.position += (f["up"] as Vector3) * 0.06
 		add_child(mi)
+
+
+func _build_sky_features() -> void:
+	var env_cfg: Dictionary = track_data.get("environment", {})
+	var is_night: bool = bool(env_cfg.get("is_night", false))
+	var biome: String = str(track_data.get("biome", "coastal"))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(str(track_data.get("id", "sky"))) + 909
+
+	if is_night:
+		# Starfield points high in the midnight dome
+		var star_mat := StandardMaterial3D.new()
+		star_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		star_mat.albedo_color = Color(0.85, 0.92, 1.0)
+		var star_mesh := BoxMesh.new()
+		star_mesh.size = Vector3(2.8, 2.8, 2.8)
+		star_mesh.material = star_mat
+		for _i in range(70):
+			var ang: float = rng.randf_range(0.0, TAU)
+			var elev: float = rng.randf_range(0.18, 0.95)
+			var r: float = 920.0
+			var sm := MeshInstance3D.new()
+			sm.mesh = star_mesh
+			sm.position = Vector3(cos(ang) * cos(elev) * r, sin(elev) * r + 40.0, sin(ang) * cos(elev) * r)
+			add_child(sm)
+	else:
+		# Glowing Sun Disk in the directional sun azimuth
+		var sun_col: Color = Color(str(env_cfg.get("sun_color", "#ffd4a3")))
+		var sun_mat := StandardMaterial3D.new()
+		sun_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		sun_mat.albedo_color = sun_col.lerp(Color.WHITE, 0.45)
+		var sun_m := SphereMesh.new()
+		sun_m.radius = 48.0 if biome == "coastal" else 34.0
+		sun_m.height = sun_m.radius * 2.0
+		sun_m.material = sun_mat
+		var sun_inst := MeshInstance3D.new()
+		sun_inst.name = "SunDisk"
+		sun_inst.mesh = sun_m
+		var sun_rot: Array = env_cfg.get("sun_rotation_deg", [-28, 40, 0])
+		var pitch_rad: float = deg_to_rad(absf(float(sun_rot[0])))
+		var yaw_rad: float = deg_to_rad(float(sun_rot[1]))
+		var sun_dist: float = 960.0
+		sun_inst.position = Vector3(
+			sin(yaw_rad) * cos(pitch_rad) * sun_dist,
+			sin(pitch_rad) * sun_dist + 45.0,
+			cos(yaw_rad) * cos(pitch_rad) * sun_dist
+		)
+		add_child(sun_inst)
+
+		# Stylized drifting high-altitude clouds
+		var cloud_mat := StandardMaterial3D.new()
+		cloud_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		cloud_mat.albedo_color = Color(1.0, 0.94, 0.88, 0.72) if biome == "coastal" else Color(0.96, 0.97, 1.0, 0.78)
+		cloud_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		for _c in range(22):
+			var c_ang: float = rng.randf_range(0.0, TAU)
+			var c_rad: float = rng.randf_range(340.0, 820.0)
+			var c_y: float = rng.randf_range(135.0, 230.0)
+			var cluster := Node3D.new()
+			cluster.position = Vector3(cos(c_ang) * c_rad, c_y, sin(c_ang) * c_rad)
+			cluster.rotation.y = rng.randf_range(0.0, TAU)
+			for p_idx in range(3):
+				var bm := BoxMesh.new()
+				bm.size = Vector3(rng.randf_range(34.0, 68.0), rng.randf_range(8.0, 15.0), rng.randf_range(20.0, 36.0))
+				bm.material = cloud_mat
+				var cmi := MeshInstance3D.new()
+				cmi.mesh = bm
+				cmi.position = Vector3((float(p_idx) - 1.0) * 24.0, rng.randf_range(-3.0, 4.0), rng.randf_range(-8.0, 8.0))
+				cluster.add_child(cmi)
+			add_child(cluster)
 
 
 func _build_corner_chevrons() -> void:
