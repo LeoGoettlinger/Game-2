@@ -1,0 +1,44 @@
+{
+  "id": "kaze_drifter",
+  "name": "KAZE DRIFTER",
+  "class_key": "class_drift",
+  "desc_key": "car_desc_kaze",
+  "model": "res://assets/models/car_kaze_drifter.glb",
+  "price": 0,
+  "unlocked_by_default": true,
+  "stats": {
+    "speed": 75,
+    "acceleration": 80,
+    "handling": 86,
+    "drift": 96,
+    "nitro": 82
+  },
+  "physics": {
+    "top_speed": 67.5,
+    "acceleration": 33.5,
+    "brake_force": 56.0,
+    "steer_rate": 2.55,
+    "grip_normal": 11.8,
+    "grip_drift": 2.95,
+    "drift_steer_boost": 1.46,
+    "nitro_accel": 23.5,
+    "nitro_top_bonus": 16.0,
+    "nitro_capacity": 108.0,
+    "nitro_burn_rate": 25.0,
+    "mass": 0.94,
+    "engine_pitch_base": 1.12
+  },
+  "wheel_positions": [
+    [-0.96, 0.34, -1.30],
+    [0.96, 0.34, -1.30],
+    [-0.98, 0.34, 1.28],
+    [0.98, 0.34, 1.28]
+  ],
+  "liveries": [
+    { "name": "Tokyo Cyan", "primary": "#10b8ea", "accent": "#181d26" },
+    { "name": "Sakura Pink", "primary": "#eb3b94", "accent": "#ffffff" },
+    { "name": "Wasabi Lime", "primary": "#74d618", "accent": "#181d26" },
+    { "name": "Rising Sun", "primary": "#f4f5f8", "accent": "#e62436" },
+    { "name": "Midnight Violet", "primary": "#6828d8", "accent": "#00f0ff" }
+  ]
+}

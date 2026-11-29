@@ -1,0 +1,44 @@
+{
+  "id": "titan_v8",
+  "name": "TITAN V8",
+  "class_key": "class_muscle",
+  "desc_key": "car_desc_titan",
+  "model": "res://assets/models/car_titan_v8.glb",
+  "price": 500,
+  "unlocked_by_default": false,
+  "stats": {
+    "speed": 85,
+    "acceleration": 88,
+    "handling": 70,
+    "drift": 76,
+    "nitro": 85
+  },
+  "physics": {
+    "top_speed": 73.5,
+    "acceleration": 36.5,
+    "brake_force": 50.0,
+    "steer_rate": 2.15,
+    "grip_normal": 10.6,
+    "grip_drift": 3.1,
+    "drift_steer_boost": 1.30,
+    "nitro_accel": 26.5,
+    "nitro_top_bonus": 17.0,
+    "nitro_capacity": 112.0,
+    "nitro_burn_rate": 26.0,
+    "mass": 1.25,
+    "engine_pitch_base": 0.80
+  },
+  "wheel_positions": [
+    [-0.96, 0.34, -1.34],
+    [0.96, 0.34, -1.34],
+    [-0.98, 0.34, 1.32],
+    [0.98, 0.34, 1.32]
+  ],
+  "liveries": [
+    { "name": "Sunset Gold", "primary": "#f09e14", "accent": "#1e2028" },
+    { "name": "Interceptor Black", "primary": "#1c2028", "accent": "#f59e0b" },
+    { "name": "Canyon Crimson", "primary": "#b81d24", "accent": "#181a20" },
+    { "name": "Cobalt Muscle", "primary": "#1c5cd4", "accent": "#f4f6fa" },
+    { "name": "Emerald V8", "primary": "#12844c", "accent": "#f2e8cf" }
+  ]
+}

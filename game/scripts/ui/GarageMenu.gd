@@ -1,0 +1,369 @@
+class_name GarageMenu
+extends Node3D
+## 3D Rotating Showroom Garage: Inspect all 5 vehicles on a lit turntable pedestal,
+## compare real vehicle stat bars, switch paint liveries live, and unlock cars with Career Credits.
+
+var _turntable: Node3D
+var _car_visuals: CarVisuals
+var _cars: Array[Dictionary] = []
+var _current_idx: int = 0
+var _dragging: bool = false
+var _manual_yaw: float = 0.45
+
+# UI references
+var _credits_lbl: Label
+var _car_name_lbl: Label
+var _car_class_lbl: Label
+var _car_desc_lbl: Label
+var _stats_vbox: VBoxContainer
+var _livery_hbox: HBoxContainer
+var _action_btn: Button
+var _status_lbl: Label
+
+
+func _ready() -> void:
+	_cars = DataManager.get_all_cars()
+	var sel_id := SaveManager.get_selected_car()
+	for i in range(_cars.size()):
+		if str(_cars[i]["id"]) == sel_id:
+			_current_idx = i
+			break
+
+	_build_3d_showroom()
+	_build_ui_overlay()
+	_show_car(_current_idx)
+	AudioManager.play_music("res://assets/audio/music/music_menu.wav")
+
+
+func _build_3d_showroom() -> void:
+	# Sleek dark moody showroom environment
+	var world_env := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.05, 0.06, 0.11)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.55, 0.65, 0.85)
+	env.ambient_light_energy = 0.85
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	world_env.environment = env
+	add_child(world_env)
+
+	# Key + Rim Lights
+	var key_light := DirectionalLight3D.new()
+	key_light.light_color = Color(1.0, 0.96, 0.90)
+	key_light.light_energy = 1.65
+	key_light.rotation_degrees = Vector3(-42.0, 38.0, 0.0)
+	add_child(key_light)
+
+	var rim_light := OmniLight3D.new()
+	rim_light.light_color = Color(0.0, 0.85, 1.0)
+	rim_light.light_energy = 4.0
+	rim_light.omni_range = 16.0
+	rim_light.position = Vector3(-4.5, 3.2, -4.0)
+	add_child(rim_light)
+
+	var warm_fill := OmniLight3D.new()
+	warm_fill.light_color = Color(1.0, 0.35, 0.45)
+	warm_fill.light_energy = 2.8
+	warm_fill.omni_range = 14.0
+	warm_fill.position = Vector3(5.0, 2.4, 3.5)
+	add_child(warm_fill)
+
+	# Showroom Floor
+	var floor_mesh := PlaneMesh.new()
+	floor_mesh.size = Vector2(40.0, 40.0)
+	var floor_mat := StandardMaterial3D.new()
+	floor_mat.albedo_color = Color(0.06, 0.08, 0.13)
+	floor_mat.metallic = 0.35
+	floor_mat.roughness = 0.25
+	floor_mesh.material = floor_mat
+	var floor_mi := MeshInstance3D.new()
+	floor_mi.mesh = floor_mesh
+	floor_mi.position = Vector3(0.0, -0.22, 0.0)
+	add_child(floor_mi)
+
+	# Glowing Metallic Turntable Pedestal
+	_turntable = Node3D.new()
+	_turntable.name = "Turntable"
+	add_child(_turntable)
+
+	var ped := CylinderMesh.new()
+	ped.top_radius = 3.2
+	ped.bottom_radius = 3.5
+	ped.height = 0.22
+	var ped_mat := StandardMaterial3D.new()
+	ped_mat.albedo_color = Color(0.14, 0.16, 0.24)
+	ped_mat.metallic = 0.72
+	ped_mat.roughness = 0.22
+	ped.material = ped_mat
+	var ped_mi := MeshInstance3D.new()
+	ped_mi.mesh = ped
+	ped_mi.position = Vector3(0.0, -0.11, 0.0)
+	_turntable.add_child(ped_mi)
+
+	var ring := TorusMesh.new()
+	ring.inner_radius = 3.22
+	ring.outer_radius = 3.36
+	var ring_mat := StandardMaterial3D.new()
+	ring_mat.albedo_color = Color(0.0, 0.90, 1.0)
+	ring_mat.emission_enabled = true
+	ring_mat.emission = Color(0.0, 0.90, 1.0)
+	ring_mat.emission_energy_multiplier = 2.2
+	ring.material = ring_mat
+	var ring_mi := MeshInstance3D.new()
+	ring_mi.mesh = ring
+	ring_mi.position = Vector3(0.0, 0.01, 0.0)
+	_turntable.add_child(ring_mi)
+
+	_car_visuals = CarVisuals.new()
+	_turntable.add_child(_car_visuals)
+
+	# Showroom Camera framed slightly left so Right Info Panel never obscures car
+	var cam := Camera3D.new()
+	cam.fov = 44.0
+	cam.position = Vector3(2.4, 2.05, 6.2)
+	add_child(cam)
+	cam.look_at(Vector3(1.1, 0.70, 0.0), Vector3.UP)
+	cam.current = true
+
+
+func _build_ui_overlay() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(root)
+
+	# Top Bar
+	var top := HBoxContainer.new()
+	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top.offset_left = 28
+	top.offset_right = -28
+	top.offset_top = 18
+	top.offset_bottom = 68
+	root.add_child(top)
+
+	var back_btn := Button.new()
+	back_btn.text = "< " + Localization.t("btn_back")
+	UITheme.style_button(back_btn, false, UITheme.COL_BORDER)
+	back_btn.pressed.connect(func(): GameState.goto_main_menu())
+	top.add_child(back_btn)
+
+	var title := Label.new()
+	title.text = "   " + Localization.t("garage_title")
+	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_color_override("font_color", Color.WHITE)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(title)
+
+	_credits_lbl = Label.new()
+	_credits_lbl.add_theme_font_size_override("font_size", 20)
+	_credits_lbl.add_theme_color_override("font_color", UITheme.COL_GOLD)
+	top.add_child(_credits_lbl)
+
+	# Bottom-Left Prev / Next Car Switcher
+	var nav_row := HBoxContainer.new()
+	nav_row.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	nav_row.offset_left = 38
+	nav_row.offset_right = 460
+	nav_row.offset_top = -84
+	nav_row.offset_bottom = -28
+	nav_row.add_theme_constant_override("separation", 16)
+	root.add_child(nav_row)
+
+	var prev_btn := Button.new()
+	prev_btn.text = "◀  PREV"
+	prev_btn.custom_minimum_size = Vector2(150, 48)
+	UITheme.style_button(prev_btn, false, UITheme.COL_CYAN)
+	prev_btn.pressed.connect(func(): _show_car(posmod(_current_idx - 1, _cars.size())))
+	nav_row.add_child(prev_btn)
+
+	var next_btn := Button.new()
+	next_btn.text = "NEXT  ▶"
+	next_btn.custom_minimum_size = Vector2(150, 48)
+	UITheme.style_button(next_btn, false, UITheme.COL_CYAN)
+	next_btn.pressed.connect(func(): _show_car(posmod(_current_idx + 1, _cars.size())))
+	nav_row.add_child(next_btn)
+
+	# Right Info & Customization Panel
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	panel.offset_left = -450
+	panel.offset_right = -28
+	panel.offset_top = -255
+	panel.offset_bottom = 265
+	panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_BG_PANEL, UITheme.COL_CYAN, 14, 2, 24, 20))
+	root.add_child(panel)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	panel.add_child(vb)
+
+	_car_class_lbl = Label.new()
+	_car_class_lbl.add_theme_font_size_override("font_size", 14)
+	_car_class_lbl.add_theme_color_override("font_color", UITheme.COL_CYAN)
+	vb.add_child(_car_class_lbl)
+
+	_car_name_lbl = Label.new()
+	_car_name_lbl.add_theme_font_size_override("font_size", 32)
+	_car_name_lbl.add_theme_color_override("font_color", Color.WHITE)
+	vb.add_child(_car_name_lbl)
+
+	_car_desc_lbl = Label.new()
+	_car_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_car_desc_lbl.add_theme_font_size_override("font_size", 14)
+	_car_desc_lbl.add_theme_color_override("font_color", UITheme.COL_TEXT_DIM)
+	vb.add_child(_car_desc_lbl)
+
+	_stats_vbox = VBoxContainer.new()
+	_stats_vbox.add_theme_constant_override("separation", 6)
+	vb.add_child(_stats_vbox)
+
+	var liv_title := Label.new()
+	liv_title.text = Localization.t("garage_livery")
+	liv_title.add_theme_font_size_override("font_size", 14)
+	liv_title.add_theme_color_override("font_color", UITheme.COL_CYAN)
+	vb.add_child(liv_title)
+
+	_livery_hbox = HBoxContainer.new()
+	_livery_hbox.add_theme_constant_override("separation", 10)
+	vb.add_child(_livery_hbox)
+
+	_status_lbl = Label.new()
+	_status_lbl.add_theme_font_size_override("font_size", 14)
+	_status_lbl.add_theme_color_override("font_color", UITheme.COL_ACCENT)
+	vb.add_child(_status_lbl)
+
+	_action_btn = Button.new()
+	_action_btn.custom_minimum_size = Vector2(0, 50)
+	_action_btn.add_theme_font_size_override("font_size", 19)
+	_action_btn.pressed.connect(_on_action_pressed)
+	vb.add_child(_action_btn)
+
+
+func _show_car(index: int) -> void:
+	if _cars.is_empty():
+		return
+	_current_idx = index
+	var car := _cars[_current_idx]
+	var cid := str(car["id"])
+	var liv_idx := SaveManager.get_car_livery_index(cid)
+
+	_car_visuals.setup(car, liv_idx, false, false)
+
+	_credits_lbl.text = "%s: %d CR" % [Localization.t("credits_label"), SaveManager.get_credits()]
+	_car_class_lbl.text = Localization.t(str(car.get("class_key", "class_gt")))
+	_car_name_lbl.text = str(car.get("name", cid))
+	_car_desc_lbl.text = Localization.t(str(car.get("desc_key", "")))
+	_status_lbl.text = ""
+
+	# Rebuild Stat Bars
+	for c in _stats_vbox.get_children():
+		c.queue_free()
+	var stats: Dictionary = car.get("stats", {})
+	var stat_defs := [
+		["speed", "stat_speed", Color("#f43f5e")],
+		["acceleration", "stat_accel", Color("#fb923c")],
+		["handling", "stat_handling", Color("#22c55e")],
+		["drift", "stat_drift", Color("#a855f7")],
+		["nitro", "stat_nitro", Color("#00e5ff")],
+	]
+	for sd in stat_defs:
+		var row := VBoxContainer.new()
+		row.add_theme_constant_override("separation", 2)
+		var top_r := HBoxContainer.new()
+		var lbl := Label.new()
+		lbl.text = Localization.t(str(sd[1]))
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.add_theme_font_size_override("font_size", 12)
+		lbl.add_theme_color_override("font_color", UITheme.COL_TEXT)
+		top_r.add_child(lbl)
+
+		var val := float(stats.get(str(sd[0]), 70))
+		var v_lbl := Label.new()
+		v_lbl.text = str(int(val))
+		v_lbl.add_theme_font_size_override("font_size", 12)
+		v_lbl.add_theme_color_override("font_color", sd[2] as Color)
+		top_r.add_child(v_lbl)
+		row.add_child(top_r)
+		row.add_child(UITheme.make_progress_bar(val, 100.0, sd[2] as Color))
+		_stats_vbox.add_child(row)
+
+	# Rebuild Paint Livery Swatches
+	for c in _livery_hbox.get_children():
+		c.queue_free()
+	var liveries: Array = car.get("liveries", [])
+	for li in range(liveries.size()):
+		var l_dict: Dictionary = liveries[li]
+		var sw := Button.new()
+		sw.custom_minimum_size = Vector2(44, 34)
+		sw.tooltip_text = str(l_dict.get("name", ""))
+		var col := Color(str(l_dict.get("primary", "#ffffff")))
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = col
+		sb.border_color = Color.WHITE if li == liv_idx else Color(0.25, 0.30, 0.42)
+		sb.set_border_width_all(3 if li == liv_idx else 1)
+		sb.set_corner_radius_all(6)
+		sw.add_theme_stylebox_override("normal", sb)
+		sw.add_theme_stylebox_override("hover", sb)
+		sw.add_theme_stylebox_override("pressed", sb)
+		var cap_li: int = li
+		sw.pressed.connect(func():
+			AudioManager.play_sfx("ui_click", -5.0, 1.1)
+			SaveManager.set_car_livery_index(cid, cap_li)
+			_show_car(_current_idx)
+		)
+		_livery_hbox.add_child(sw)
+
+	# Action Button (Unlock / Select / Equipped)
+	var unlocked := SaveManager.is_car_unlocked(cid)
+	var equipped := SaveManager.get_selected_car() == cid
+	var price := int(car.get("price", 0))
+	if not unlocked:
+		_action_btn.text = "%s — %d CR" % [Localization.t("btn_unlock"), price]
+		_action_btn.disabled = false
+		UITheme.style_button(_action_btn, true, UITheme.COL_GOLD)
+	elif equipped:
+		_action_btn.text = Localization.t("btn_selected")
+		_action_btn.disabled = true
+		UITheme.style_button(_action_btn, false, UITheme.COL_CYAN)
+	else:
+		_action_btn.text = Localization.t("btn_select")
+		_action_btn.disabled = false
+		UITheme.style_button(_action_btn, true, UITheme.COL_ACCENT)
+
+
+func _on_action_pressed() -> void:
+	var car := _cars[_current_idx]
+	var cid := str(car["id"])
+	var price := int(car.get("price", 0))
+	if not SaveManager.is_car_unlocked(cid):
+		if SaveManager.unlock_car(cid, price):
+			AudioManager.play_sfx("ui_unlock", -2.0, 1.0)
+			SaveManager.set_selected_car(cid)
+			_show_car(_current_idx)
+		else:
+			_status_lbl.text = Localization.t("garage_not_enough")
+	else:
+		SaveManager.set_selected_car(cid)
+		_show_car(_current_idx)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			_dragging = mb.pressed
+	elif event is InputEventMouseMotion and _dragging:
+		var mm := event as InputEventMouseMotion
+		_manual_yaw += mm.relative.x * 0.01
+	elif event.is_action_pressed("pause"):
+		GameState.goto_main_menu()
+
+
+func _process(dt: float) -> void:
+	if _turntable != null:
+		if not _dragging:
+			_manual_yaw += dt * 0.45
+		_turntable.rotation.y = _manual_yaw

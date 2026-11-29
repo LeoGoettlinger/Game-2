@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Apex Horizon
+GenericName=3D Arcade Racing Game
+Comment=Stylized 3D Arcade Drift & Circuit Racing Game built with Godot 4
+Exec=apex-horizon
+Icon=com.apexhorizon.ApexHorizon
+Terminal=false
+Categories=Game;SportsGame;ArcadeGame;
+Keywords=racing;car;drift;arcade;godot;
+StartupNotify=true
+StartupWMClass=Apex Horizon

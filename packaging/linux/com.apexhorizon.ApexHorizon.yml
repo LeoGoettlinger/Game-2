@@ -1,0 +1,42 @@
+app-id: com.apexhorizon.ApexHorizon
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+command: apex-horizon
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --socket=pulseaudio
+  - --device=dri
+  - --device=all
+  - --env=GODOT_SILENCE_ROOT_WARNING=1
+modules:
+  - name: apex-horizon
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 ApexHorizon.x86_64 /app/bin/ApexHorizon.x86_64
+      - |
+        cat << 'EOF' > /app/bin/apex-horizon
+        #!/bin/sh
+        exec /app/bin/ApexHorizon.x86_64 "$@"
+        EOF
+      - chmod 755 /app/bin/apex-horizon
+      - install -Dm644 com.apexhorizon.ApexHorizon.desktop /app/share/applications/com.apexhorizon.ApexHorizon.desktop
+      - install -Dm644 com.apexhorizon.ApexHorizon.metainfo.xml /app/share/metainfo/com.apexhorizon.ApexHorizon.metainfo.xml
+      - install -Dm644 icon_512.png /app/share/icons/hicolor/512x512/apps/com.apexhorizon.ApexHorizon.png
+      - install -Dm644 icon_256.png /app/share/icons/hicolor/256x256/apps/com.apexhorizon.ApexHorizon.png
+      - install -Dm644 icon_128.png /app/share/icons/hicolor/128x128/apps/com.apexhorizon.ApexHorizon.png
+    sources:
+      - type: file
+        path: ../../builds/linux/ApexHorizon.x86_64
+      - type: file
+        path: com.apexhorizon.ApexHorizon.desktop
+      - type: file
+        path: com.apexhorizon.ApexHorizon.metainfo.xml
+      - type: file
+        path: ../icons/icon_512.png
+      - type: file
+        path: ../icons/icon_256.png
+      - type: file
+        path: ../icons/icon_128.png

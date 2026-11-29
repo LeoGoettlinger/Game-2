@@ -1,0 +1,264 @@
+extends Node
+## Automated Headless Integration & Unit Test Suite for APEX HORIZON.
+## Run via: godot --headless --path game res://tests/TestScene.tscn
+
+var _passed: int = 0
+var _failed: int = 0
+var _errors: Array[String] = []
+
+
+func _ready() -> void:
+	print("=== APEX HORIZON AUTOMATED TEST SUITE ===")
+	_run_data_tests()
+	_run_localization_tests()
+	_run_spline_tests()
+	_run_physics_tests()
+	_run_ai_race_simulation_test()
+	_run_save_and_ghost_tests()
+	_run_championship_tests()
+	await _run_scene_smoke_tests()
+
+	print("=== RESULTS: %d passed, %d failed ===" % [_passed, _failed])
+	if _failed > 0:
+		for e in _errors:
+			push_error("TEST FAILURE: " + e)
+			print("FAIL: " + e)
+		get_tree().quit(1)
+	else:
+		print("ALL TESTS PASSED!")
+		get_tree().quit(0)
+
+
+func _assert(cond: bool, msg: String) -> void:
+	if cond:
+		_passed += 1
+	else:
+		_failed += 1
+		_errors.append(msg)
+		print("[FAIL] " + msg)
+
+
+func _run_data_tests() -> void:
+	print("-- Testing DataManager & Assets --")
+	var cars := DataManager.get_all_cars()
+	_assert(cars.size() == 5, "Expected 5 cars, got %d" % cars.size())
+	for c in cars:
+		_assert(ResourceLoader.exists(str(c["model"])), "Missing car model: %s" % str(c["model"]))
+		_assert((c.get("liveries", []) as Array).size() >= 3, "Car %s needs >= 3 liveries" % str(c["id"]))
+
+	var tracks := DataManager.get_all_tracks()
+	_assert(tracks.size() == 4, "Expected 4 tracks, got %d" % tracks.size())
+	for tr in tracks:
+		_assert(ResourceLoader.exists(str(tr["thumbnail"])), "Missing track thumbnail: %s" % str(tr["thumbnail"]))
+		_assert(ResourceLoader.exists(str(tr["music"])), "Missing track music: %s" % str(tr["music"]))
+		_assert((tr.get("control_points", []) as Array).size() >= 8, "Track %s needs >= 8 control points" % str(tr["id"]))
+
+	_assert((DataManager.championship.get("rounds", []) as Array).size() == 4, "Championship must have 4 rounds")
+	_assert((DataManager.championship.get("ai_drivers", []) as Array).size() == 5, "Championship must have 5 AI drivers")
+
+
+func _run_localization_tests() -> void:
+	print("-- Testing Localization (EN/DE) --")
+	Localization.set_language("en")
+	_assert(Localization.t("menu_single_race") == "SINGLE RACE", "EN translation mismatch")
+	_assert(Localization.format_position(1) == "1st", "EN 1st position mismatch")
+	Localization.set_language("de")
+	_assert(Localization.t("menu_single_race") == "EINZELRENNEN", "DE translation mismatch")
+	_assert(Localization.format_position(1) == "1.", "DE 1. position mismatch")
+	_assert(Localization.format_time(75.42) == "01:15.42", "Time formatting mismatch: %s" % Localization.format_time(75.42))
+	Localization.set_language("en")
+
+
+func _run_spline_tests() -> void:
+	print("-- Testing TrackSpline Geometry --")
+	for tr in DataManager.get_all_tracks():
+		var tid := str(tr["id"])
+		var sp := TrackSpline.new()
+		sp.build_from_control_points(tr["control_points"], 4.5)
+		_assert(sp.total_length > 1200.0 and sp.total_length < 3500.0, "Track %s length out of range: %.1f" % [tid, sp.total_length])
+		_assert(sp.get_sample_count() >= 150, "Track %s sample count too low" % tid)
+
+		# Test projection accuracy round-trip
+		var f := sp.sample_at_distance(sp.total_length * 0.37)
+		var test_pt: Vector3 = f["pos"] + (f["right"] as Vector3) * 3.25
+		var proj := sp.project_point(test_pt, -1)
+		_assert(absf(float(proj["lateral"]) - 3.25) < 0.35, "Track %s lateral projection error: %.2f" % [tid, float(proj["lateral"])])
+		_assert(sp.get_2d_outline().size() >= 40, "Track %s minimap outline too sparse" % tid)
+
+
+func _run_physics_tests() -> void:
+	print("-- Testing CarPhysics (Accel, Brake, Drift-Boost, Nitro, Walls) --")
+	var tr := DataManager.get_track("coastal_sunset")
+	var sp := TrackSpline.new()
+	sp.build_from_control_points(tr["control_points"], 4.5)
+
+	var phys := CarPhysics.new()
+	phys.configure(DataManager.get_car("kaze_drifter"))
+	phys.place_on_spline(sp, 0.0, 0.0)
+
+	# 1. Acceleration test (3 seconds full throttle)
+	var dt := 1.0 / 60.0
+	for _i in range(180):
+		phys.step(dt, {"throttle": 1.0, "brake": 0.0, "steer": 0.0, "drift": false, "nitro": false}, sp, [], true)
+	_assert(phys.forward_speed > 45.0, "Car failed to accelerate properly: %.2f m/s" % phys.forward_speed)
+	_assert(phys.gear >= 4, "Car gearbox did not shift up: gear=%d" % phys.gear)
+
+	# 2. Drift-to-Boost test (hold drift + right steer for 1.8s, then release!)
+	var drift_boost_fired := false
+	var drift_tier_achieved := 0
+	for _i in range(108):
+		phys.step(dt, {"throttle": 1.0, "brake": 0.0, "steer": 0.85, "drift": true, "nitro": false}, sp, [], true)
+	_assert(phys.is_drifting, "Car did not enter drift state")
+	_assert(phys.drift_tier >= 1, "Drift did not build tier >= 1 (tier=%d, timer=%.2f)" % [phys.drift_tier, phys.drift_timer])
+	var rel_ev := phys.step(dt, {"throttle": 1.0, "brake": 0.0, "steer": 0.0, "drift": false, "nitro": false}, sp, [], true)
+	if int(rel_ev["drift_boost_tier"]) >= 1:
+		drift_boost_fired = true
+		drift_tier_achieved = int(rel_ev["drift_boost_tier"])
+	_assert(drift_boost_fired and phys.mini_turbo_timer > 0.4, "Drift release did not fire mini-turbo (tier=%d)" % drift_tier_achieved)
+
+	# 3. Nitro burn test
+	var nitro_before := phys.nitro_fuel
+	for _i in range(45):
+		phys.step(dt, {"throttle": 1.0, "brake": 0.0, "steer": 0.0, "drift": false, "nitro": true}, sp, [], true)
+	_assert(phys.nitro_fuel < nitro_before, "Nitro fuel did not decrease when active")
+
+	# 4. Barrier containment test (steer hard into right wall)
+	phys.place_on_spline(sp, 10.0, 0.0)
+	var wall_hit_seen := false
+	for _i in range(120):
+		var ev := phys.step(dt, {"throttle": 1.0, "brake": 0.0, "steer": 1.0, "drift": false, "nitro": false}, sp, [], true)
+		if float(ev["wall_hit"]) > 0.0:
+			wall_hit_seen = true
+	_assert(wall_hit_seen, "Barrier collision was not triggered")
+	_assert(absf(phys.lateral_offset) <= 13.0, "Car escaped barrier limit: %.2f" % phys.lateral_offset)
+
+	# 5. Pairwise Car-to-Car collision test
+	var phys_b := CarPhysics.new()
+	phys_b.configure(DataManager.get_car("titan_v8"))
+	phys.place_on_spline(sp, 50.0, 0.0)
+	phys_b.place_on_spline(sp, 50.0, 1.0)
+	phys.velocity = Vector3(10.0, 0.0, 0.0)
+	var col := CarPhysics.resolve_car_pair(phys, phys_b)
+	_assert(bool(col["hit"]), "Pairwise car collision failed to detect overlap")
+
+
+func _run_ai_race_simulation_test() -> void:
+	print("-- Testing AI Driver Multi-Lap Completion Simulation --")
+	var tr := DataManager.get_track("coastal_sunset")
+	var sp := TrackSpline.new()
+	sp.build_from_control_points(tr["control_points"], 4.5)
+
+	var car := CarController.new()
+	add_child(car)
+	var ai_cfg: Dictionary = DataManager.championship["ai_drivers"][0]
+	car.setup("test_ai", "AI Test", "solaris_gt", 0, false, ai_cfg, GameState.Difficulty.PRO, 0, false, self)
+	car.place_on_grid(sp, sp.total_length - 12.0, 0.0)
+
+	# Simulate up to 65 seconds at 60Hz (3900 ticks) — AI must complete at least 1 full validated lap!
+	var dt := 1.0 / 60.0
+	var lap_done := false
+	var lap_t := 0.0
+	for _step in range(3900):
+		var prog := car.get_total_progress(sp.total_length)
+		var info := car.step_vehicle(dt, sp, [], [car], prog, true, 2)
+		if not info.is_empty():
+			lap_done = true
+			lap_t = float(info["lap_time"])
+			break
+
+	_assert(lap_done, "AI racer failed to complete 1 full validated lap on coastal_sunset within 65s (dist=%.1f, mask=%d)" % [car.physics.spline_distance, car.checkpoint_mask])
+	_assert(lap_t > 15.0 and lap_t < 65.0, "AI lap time unrealistic: %.2fs" % lap_t)
+	print("   -> AI completed Coastal Sunset lap in %.2fs!" % lap_t)
+	car.queue_free()
+
+
+func _run_save_and_ghost_tests() -> void:
+	print("-- Testing SaveManager & GhostRecorder --")
+	var test_path := "user://test_save_ci.json"
+	if FileAccess.file_exists(test_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(test_path))
+
+	SaveManager.load_game(test_path)
+	SaveManager.data = SaveManager.create_default_data()
+	SaveManager.save_game()
+
+	_assert(SaveManager.is_car_unlocked("solaris_gt"), "Starter car solaris_gt must be unlocked")
+	_assert(not SaveManager.is_car_unlocked("titan_v8"), "titan_v8 should start locked")
+	SaveManager.add_credits(600)
+	_assert(SaveManager.unlock_car("titan_v8", 500), "Unlocking titan_v8 with sufficient credits failed")
+	_assert(SaveManager.is_car_unlocked("titan_v8"), "titan_v8 should now be unlocked")
+
+	# Ghost serialization & interpolation test
+	var gr := GhostRecorder.new()
+	gr.begin_lap_recording()
+	var ph := CarPhysics.new()
+	ph.world_pos = Vector3(1.0, 2.0, 3.0)
+	gr.record_step(0.10, ph)
+	ph.world_pos = Vector3(11.0, 2.0, 3.0)
+	gr.record_step(0.10, ph)
+	var payload := gr.build_payload("solaris_gt", 33.5)
+	SaveManager.save_ghost("coastal_sunset", payload)
+
+	# Reload from disk and verify persistence
+	SaveManager.load_game(test_path)
+	_assert(SaveManager.is_car_unlocked("titan_v8"), "Unlocked car did not persist across reload")
+	var loaded_ghost := SaveManager.get_ghost("coastal_sunset")
+	var gr2 := GhostRecorder.new()
+	_assert(gr2.load_playback(loaded_ghost), "Saved ghost failed to load")
+	var mid_xf := gr2.sample_playback_transform(0.05)
+	_assert(absf(mid_xf.origin.x - 6.0) < 0.2, "Ghost interpolation error: x=%.2f" % mid_xf.origin.x)
+
+	# Clean up test save file
+	if FileAccess.file_exists(test_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(test_path))
+	SaveManager.load_game(SaveManager.DEFAULT_SAVE_PATH)
+
+
+func _run_championship_tests() -> void:
+	print("-- Testing Championship Scoring --")
+	GameState.champ_standings.clear()
+	GameState.champ_standings["YOU"] = 0
+	GameState.champ_standings["Elena Vance"] = 0
+	GameState.champ_round_index = 0
+	var order: Array[String] = ["YOU", "Elena Vance"]
+	var res := GameState.record_championship_round_results(order)
+	_assert(int(GameState.champ_standings["YOU"]) == 10, "1st place should earn 10 championship points")
+	_assert(int(GameState.champ_standings["Elena Vance"]) == 6, "2nd place should earn 6 championship points")
+	_assert(not bool(res["is_final_round"]), "Round 0 should not be final round")
+
+
+func _run_scene_smoke_tests() -> void:
+	print("-- Testing Scene Instantiation (MainMenu, Garage, All 4 Tracks) --")
+	var menu_sc := load("res://scenes/MainMenu.tscn") as PackedScene
+	_assert(menu_sc != null, "Failed to load MainMenu.tscn")
+	var menu_inst := menu_sc.instantiate()
+	add_child(menu_inst)
+	await get_tree().process_frame
+	menu_inst.queue_free()
+	await get_tree().process_frame
+
+	var garage_sc := load("res://scenes/GarageScene.tscn") as PackedScene
+	_assert(garage_sc != null, "Failed to load GarageScene.tscn")
+	var garage_inst := garage_sc.instantiate()
+	add_child(garage_inst)
+	await get_tree().process_frame
+	garage_inst.queue_free()
+	await get_tree().process_frame
+
+	var race_sc := load("res://scenes/RaceScene.tscn") as PackedScene
+	_assert(race_sc != null, "Failed to load RaceScene.tscn")
+	for tid in DataManager.TRACK_IDS:
+		GameState.selected_track_id = tid
+		GameState.selected_car_id = "solaris_gt"
+		GameState.selected_laps = 2
+		GameState.race_mode = GameState.RaceMode.SINGLE_RACE
+		var race_inst := race_sc.instantiate() as RaceManager
+		add_child(race_inst)
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		_assert(race_inst.racers.size() == 6, "Track %s did not spawn 6 racers" % tid)
+		_assert(race_inst.spline != null and race_inst.spline.total_length > 1000.0, "Track %s spline invalid" % tid)
+		race_inst.queue_free()
+		await get_tree().process_frame
+	AudioManager.stop_vehicle_audio()
+	print("   -> All scenes & 4 circuits booted cleanly!")

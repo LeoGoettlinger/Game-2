@@ -1,0 +1,329 @@
+name: Build & Package All Platforms (DMG, Flatpak, DEB, AppImage, EXE, MSI)
+
+on:
+  push:
+    tags:
+      - 'v*'
+    branches:
+      - '**'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g. 1.0.0)'
+        required: false
+        default: '1.0.0'
+        type: string
+      create_release:
+        description: 'Also publish a GitHub Release with direct download links'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.4.1-stable"
+  GODOT_TEMPLATE_DIR: "4.4.1.stable"
+
+jobs:
+  determine-version:
+    name: Resolve Version & Run Tests
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+      should_release: ${{ steps.ver.outputs.should_release }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine Version
+        id: ver
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            RAW_TAG="${GITHUB_REF_NAME}"
+            VER="${RAW_TAG#v}"
+            echo "version=${VER}" >> "$GITHUB_OUTPUT"
+            echo "tag=${RAW_TAG}" >> "$GITHUB_OUTPUT"
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+          else
+            VER="${{ github.event.inputs.version || '1.0.0' }}"
+            echo "version=${VER}" >> "$GITHUB_OUTPUT"
+            echo "tag=v${VER}" >> "$GITHUB_OUTPUT"
+            if [[ "${{ github.event.inputs.create_release }}" == "true" ]]; then
+              echo "should_release=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "should_release=false" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+      - name: Install Godot ${{ env.GODOT_VERSION }}
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv "/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64" "$HOME/.local/bin/godot"
+          chmod +x "$HOME/.local/bin/godot"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Run Headless Import & Test Gate
+        run: |
+          timeout 180 godot --headless --path game --import --quit
+          timeout 180 godot --headless --path game res://tests/TestScene.tscn
+
+  build-linux:
+    name: Build Linux (DEB, AppImage, Flatpak)
+    runs-on: ubuntu-latest
+    needs: determine-version
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Packaging Dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq flatpak flatpak-builder dpkg-dev desktop-file-utils file
+
+      - name: Install Godot ${{ env.GODOT_VERSION }} & Export Templates
+        run: |
+          mkdir -p "$HOME/.local/bin" "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv "/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64" "$HOME/.local/bin/godot"
+          chmod +x "$HOME/.local/bin/godot"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz" -o /tmp/templates.tpz
+          unzip -q /tmp/templates.tpz -d /tmp/templates
+          mv /tmp/templates/templates/* "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/"
+
+      - name: Export Godot Linux x86_64 Binary
+        run: |
+          mkdir -p builds/linux dist
+          timeout 180 godot --headless --path game --import --quit
+          timeout 180 godot --headless --path game --export-release "Linux" ../builds/linux/ApexHorizon.x86_64
+          chmod +x builds/linux/ApexHorizon.x86_64
+          ls -lh builds/linux/ApexHorizon.x86_64
+
+      - name: Build Debian Package (.deb)
+        run: |
+          chmod +x packaging/linux/build_deb.sh
+          ./packaging/linux/build_deb.sh "${{ needs.determine-version.outputs.version }}" builds/linux/ApexHorizon.x86_64 dist
+
+      - name: Build Portable AppImage (.AppImage)
+        run: |
+          curl -fsSL "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage" -o /tmp/appimagetool
+          chmod +x /tmp/appimagetool
+          chmod +x packaging/linux/build_appimage.sh
+          ./packaging/linux/build_appimage.sh "${{ needs.determine-version.outputs.version }}" builds/linux/ApexHorizon.x86_64 dist /tmp/appimagetool
+
+      - name: Build Single-File Flatpak Bundle (.flatpak)
+        run: |
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
+          flatpak-builder --user --force-clean --repo=flatpak-repo flatpak-build packaging/linux/com.apexhorizon.ApexHorizon.yml
+          flatpak build-bundle flatpak-repo "dist/ApexHorizon-${{ needs.determine-version.outputs.version }}-linux-x86_64.flatpak" com.apexhorizon.ApexHorizon
+          ls -lh dist/
+
+      - name: Upload Linux DEB Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ApexHorizon-Linux-DEB
+          path: dist/*.deb
+          if-no-files-found: error
+
+      - name: Upload Linux AppImage Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ApexHorizon-Linux-AppImage
+          path: dist/*.AppImage
+          if-no-files-found: error
+
+      - name: Upload Linux Flatpak Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ApexHorizon-Linux-Flatpak
+          path: dist/*.flatpak
+          if-no-files-found: error
+
+  build-windows:
+    name: Build Windows (EXE, MSI)
+    runs-on: windows-latest
+    needs: determine-version
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot ${{ env.GODOT_VERSION }}, Export Templates & rcedit
+        shell: pwsh
+        run: |
+          $godotDir = "$env:TEMP\godot"
+          $tplDir = "$env:APPDATA\Godot\export_templates\$env:GODOT_TEMPLATE_DIR"
+          New-Item -ItemType Directory -Force -Path $godotDir, $tplDir, "$env:APPDATA\Godot" | Out-Null
+
+          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/$env:GODOT_VERSION/Godot_v${env:GODOT_VERSION}_win64.exe.zip" -OutFile "$env:TEMP\godot.zip"
+          Expand-Archive -Path "$env:TEMP\godot.zip" -DestinationPath $godotDir -Force
+          $godotExe = Join-Path $godotDir "Godot_v${env:GODOT_VERSION}_win64_console.exe"
+          if (-not (Test-Path $godotExe)) {
+            $godotExe = Join-Path $godotDir "Godot_v${env:GODOT_VERSION}_win64.exe"
+          }
+          echo "GODOT_EXE=$godotExe" >> $env:GITHUB_ENV
+
+          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/$env:GODOT_VERSION/Godot_v${env:GODOT_VERSION}_export_templates.tpz" -OutFile "$env:TEMP\templates.zip"
+          Expand-Archive -Path "$env:TEMP\templates.zip" -DestinationPath "$env:TEMP\templates" -Force
+          Copy-Item -Path "$env:TEMP\templates\templates\*" -Destination $tplDir -Recurse -Force
+
+          # Install rcedit so Godot embeds icon.ico and Windows metadata into ApexHorizon.exe
+          $rceditPath = Join-Path $godotDir "rcedit-x64.exe"
+          Invoke-WebRequest -Uri "https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe" -OutFile $rceditPath
+          $rceditEscaped = $rceditPath.Replace("\", "/")
+          @"
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/windows/rcedit = "$rceditEscaped"
+          "@ | Set-Content -Path "$env:APPDATA\Godot\editor_settings-4.4.tres" -Encoding UTF8
+
+      - name: Export Portable Windows EXE (.exe)
+        shell: pwsh
+        run: |
+          $ver = "${{ needs.determine-version.outputs.version }}"
+          New-Item -ItemType Directory -Force -Path "builds\windows", "dist" | Out-Null
+          & $env:GODOT_EXE --headless --path game --import --quit
+          & $env:GODOT_EXE --headless --path game --export-release "Windows Desktop" "../builds/windows/ApexHorizon.exe"
+          if (-not (Test-Path "builds\windows\ApexHorizon.exe")) {
+            throw "Windows EXE export failed!"
+          }
+          Copy-Item "builds\windows\ApexHorizon.exe" "dist\ApexHorizon-${ver}-windows-x86_64.exe"
+          Get-Item "dist\ApexHorizon-${ver}-windows-x86_64.exe"
+
+      - name: Build Windows Installer (.msi) with WiX Toolset v5
+        shell: pwsh
+        run: |
+          $ver = "${{ needs.determine-version.outputs.version }}"
+          dotnet tool install --global wix --version 5.0.2
+          $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
+          wix --version
+          wix build packaging\windows\ApexHorizon.wxs `
+            -arch x64 `
+            -d "ProductVersion=${ver}.0" `
+            -d "GameExePath=builds\windows\ApexHorizon.exe" `
+            -o "dist\ApexHorizon-${ver}-windows-x86_64.msi"
+          Get-Item "dist\ApexHorizon-${ver}-windows-x86_64.msi"
+
+      - name: Upload Windows Portable EXE Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ApexHorizon-Windows-EXE
+          path: dist/*.exe
+          if-no-files-found: error
+
+      - name: Upload Windows MSI Installer Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ApexHorizon-Windows-MSI
+          path: dist/*.msi
+          if-no-files-found: error
+
+  build-macos:
+    name: Build macOS Universal (DMG)
+    runs-on: macos-latest
+    needs: determine-version
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot ${{ env.GODOT_VERSION }} & Export Templates
+        run: |
+          mkdir -p "$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_macos.universal.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          echo "GODOT_BIN=/tmp/godot/Godot.app/Contents/MacOS/Godot" >> "$GITHUB_ENV"
+
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz" -o /tmp/templates.tpz
+          unzip -q /tmp/templates.tpz -d /tmp/templates
+          mv /tmp/templates/templates/* "$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATE_DIR}/"
+
+      - name: Export macOS Universal App & Package DMG (.dmg)
+        run: |
+          mkdir -p builds/macos dist
+          "$GODOT_BIN" --headless --path game --import --quit
+          "$GODOT_BIN" --headless --path game --export-release "macOS" ../builds/macos/ApexHorizon.zip
+          chmod +x packaging/macos/build_dmg.sh
+          ./packaging/macos/build_dmg.sh "${{ needs.determine-version.outputs.version }}" builds/macos/ApexHorizon.zip dist
+
+      - name: Upload macOS DMG Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ApexHorizon-macOS-DMG
+          path: dist/*.dmg
+          if-no-files-found: error
+
+  package-and-release:
+    name: Combine All 6 Downloads & Publish
+    runs-on: ubuntu-latest
+    needs: [determine-version, build-linux, build-windows, build-macos]
+    steps:
+      - name: Download All 6 Platform Packages
+        uses: actions/download-artifact@v4
+        with:
+          path: release_staging
+          merge-multiple: true
+
+      - name: Verify All 6 Formats & Generate Checksums
+        run: |
+          cd release_staging
+          ls -lh
+          for ext in dmg flatpak deb AppImage exe msi; do
+            count=$(ls -1 *."$ext" 2>/dev/null | wc -l)
+            if [ "$count" -lt 1 ]; then
+              echo "ERROR: Missing .$ext package!"
+              exit 1
+            fi
+          done
+          sha256sum *.dmg *.flatpak *.deb *.AppImage *.exe *.msi > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+          {
+            echo "## Apex Horizon v${{ needs.determine-version.outputs.version }} — Download Packages"
+            echo ""
+            echo "| Platform | Format | File | Size |"
+            echo "|---|---|---|---|"
+            for f in *.dmg *.flatpak *.deb *.AppImage *.exe *.msi; do
+              sz=$(du -h "$f" | cut -f1)
+              case "$f" in
+                *.dmg) plat="macOS (Apple Silicon + Intel)"; fmt="DMG Disk Image" ;;
+                *.flatpak) plat="Linux (Universal)"; fmt="Flatpak Bundle" ;;
+                *.deb) plat="Linux (Debian / Ubuntu)"; fmt="DEB Package" ;;
+                *.AppImage) plat="Linux (Portable)"; fmt="AppImage" ;;
+                *.exe) plat="Windows 64-bit"; fmt="Portable EXE" ;;
+                *.msi) plat="Windows 64-bit"; fmt="MSI Installer" ;;
+              esac
+              echo "| ${plat} | ${fmt} | \`${f}\` | ${sz} |"
+            done
+            echo ""
+            echo "All 6 installers are attached in the **Artifacts** section of this workflow run!"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Combined All-Platforms Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: ApexHorizon-All-Platforms-v${{ needs.determine-version.outputs.version }}
+          path: release_staging/*
+          retention-days: 90
+
+      - name: Publish GitHub Release (on Tag or Manual Release Trigger)
+        if: needs.determine-version.outputs.should_release == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ needs.determine-version.outputs.tag }}"
+          VER="${{ needs.determine-version.outputs.version }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release_staging/* --clobber
+          else
+            gh release create "$TAG" release_staging/* \
+              --title "Apex Horizon v${VER}" \
+              --notes "Cross-platform desktop release of **Apex Horizon** (Godot 4 3D Arcade Drift & Circuit Racer). Includes macOS Universal DMG, Linux Flatpak/DEB/AppImage, and Windows Portable EXE & MSI Installer."
+          fi

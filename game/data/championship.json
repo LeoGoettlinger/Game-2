@@ -1,0 +1,50 @@
+{
+  "id": "apex_grand_prix",
+  "name_key": "champ_name",
+  "rounds": [
+    { "track_id": "coastal_sunset", "laps": 3 },
+    { "track_id": "alpine_pass", "laps": 3 },
+    { "track_id": "canyon_rush", "laps": 3 },
+    { "track_id": "neon_metro", "laps": 3 }
+  ],
+  "points_table": [10, 6, 4, 3, 2, 1],
+  "credit_rewards": [320, 220, 160, 110, 80, 50],
+  "championship_bonus": [800, 450, 250, 120, 80, 50],
+  "ai_drivers": [
+    {
+      "name": "Elena Vance",
+      "car_id": "aero_vector",
+      "livery_index": 0,
+      "skill": 1.00,
+      "aggression": 0.72
+    },
+    {
+      "name": "Kenji Sato",
+      "car_id": "kaze_drifter",
+      "livery_index": 0,
+      "skill": 0.96,
+      "aggression": 0.85
+    },
+    {
+      "name": "Marco Bellini",
+      "car_id": "solaris_gt",
+      "livery_index": 1,
+      "skill": 0.93,
+      "aggression": 0.65
+    },
+    {
+      "name": "Viktor Kron",
+      "car_id": "titan_v8",
+      "livery_index": 0,
+      "skill": 0.90,
+      "aggression": 0.92
+    },
+    {
+      "name": "Nova Reyes",
+      "car_id": "apex_prototype",
+      "livery_index": 1,
+      "skill": 0.87,
+      "aggression": 0.60
+    }
+  ]
+}

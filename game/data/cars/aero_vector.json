@@ -1,0 +1,44 @@
+{
+  "id": "aero_vector",
+  "name": "AERO VECTOR",
+  "class_key": "class_supercar",
+  "desc_key": "car_desc_aero",
+  "model": "res://assets/models/car_aero_vector.glb",
+  "price": 1000,
+  "unlocked_by_default": false,
+  "stats": {
+    "speed": 92,
+    "acceleration": 88,
+    "handling": 94,
+    "drift": 85,
+    "nitro": 86
+  },
+  "physics": {
+    "top_speed": 77.5,
+    "acceleration": 37.5,
+    "brake_force": 62.0,
+    "steer_rate": 2.62,
+    "grip_normal": 13.4,
+    "grip_drift": 3.55,
+    "drift_steer_boost": 1.38,
+    "nitro_accel": 25.5,
+    "nitro_top_bonus": 17.5,
+    "nitro_capacity": 110.0,
+    "nitro_burn_rate": 24.5,
+    "mass": 0.96,
+    "engine_pitch_base": 1.18
+  },
+  "wheel_positions": [
+    [-0.96, 0.34, -1.34],
+    [0.96, 0.34, -1.34],
+    [-0.98, 0.34, 1.32],
+    [0.98, 0.34, 1.32]
+  ],
+  "liveries": [
+    { "name": "Apex Emerald", "primary": "#14c770", "accent": "#f4f8fa" },
+    { "name": "Volcano Orange", "primary": "#ff5416", "accent": "#141820" },
+    { "name": "Silver Arrow", "primary": "#cdd6e4", "accent": "#0ea5e9" },
+    { "name": "Track Yellow", "primary": "#f5d016", "accent": "#181a24" },
+    { "name": "Ruby Corsa", "primary": "#d8163a", "accent": "#f8fafc" }
+  ]
+}
