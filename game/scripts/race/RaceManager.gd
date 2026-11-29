@@ -272,7 +272,7 @@ func _handle_lap_completed(car: CarController, lap_info: Dictionary) -> void:
 
 
 func _update_standings() -> void:
-	var sorted := racers.duplicate()
+	var sorted: Array[CarController] = racers.duplicate()
 	sorted.sort_custom(func(a: CarController, b: CarController) -> bool:
 		if a.finished and b.finished:
 			return a.finish_time < b.finish_time
@@ -307,7 +307,7 @@ func _finish_race() -> void:
 	SaveManager.record_lap_result(track_id, best_l, player_car.finish_time, medal)
 
 	# Build final ordered standings (estimate remaining finish time for unfinished AI cleanly)
-	var sorted := racers.duplicate()
+	var sorted: Array[CarController] = racers.duplicate()
 	sorted.sort_custom(func(a: CarController, b: CarController) -> bool:
 		return a.race_position < b.race_position
 	)
@@ -316,9 +316,9 @@ func _finish_race() -> void:
 	var player_pos := player_car.race_position
 
 	for idx in range(sorted.size()):
-		var c := sorted[idx]
+		var c: CarController = sorted[idx]
 		ordered_names.append(c.display_name)
-		var disp_time := c.finish_time
+		var disp_time: float = c.finish_time
 		if not c.finished:
 			var rem_dist := maxf(0.0, float(total_laps) * spline.total_length - c.get_total_progress(spline.total_length))
 			disp_time = race_elapsed + rem_dist / maxf(25.0, c.physics.top_speed * 0.85)

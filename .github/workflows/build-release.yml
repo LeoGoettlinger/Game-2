@@ -277,7 +277,8 @@ jobs:
           RC2=$?
           cat /tmp/macos_export.log
           if [ $RC2 -ne 0 ] || [ ! -f "builds/macos/ApexHorizon.zip" ]; then
-            tail -n 30 /tmp/macos_export.log | while IFS= read -r line; do echo "::error::EXPORT: $line"; done
+            ERR_SUMMARY=$(tail -n 35 /tmp/macos_export.log | tr '\n' ' | ' | cut -c1-1500)
+            echo "::error::EXPORT_FAIL (rc=$RC2): $ERR_SUMMARY"
             exit 1
           fi
 
@@ -286,7 +287,8 @@ jobs:
           RC3=$?
           cat /tmp/macos_dmg.log
           if [ $RC3 -ne 0 ]; then
-            tail -n 30 /tmp/macos_dmg.log | while IFS= read -r line; do echo "::error::DMG: $line"; done
+            DMG_SUMMARY=$(tail -n 35 /tmp/macos_dmg.log | tr '\n' ' | ' | cut -c1-1500)
+            echo "::error::DMG_FAIL (rc=$RC3): $DMG_SUMMARY"
             exit $RC3
           fi
 

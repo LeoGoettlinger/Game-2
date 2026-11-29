@@ -52,8 +52,11 @@ jobs:
             grep -E "ERROR|SCRIPT ERROR|FAIL|Parse Error|=== RESULTS" /tmp/test.log | head -n 30 | while IFS= read -r line; do
               echo "::error::$line"
             done
-            tail -n 20 /tmp/test.log | while IFS= read -r line; do
-              echo "::error::TAIL: $line"
+            exit 1
+          fi
+          if grep -qE "SCRIPT ERROR:|Parse Error:" /tmp/test.log; then
+            grep -E "SCRIPT ERROR:|Parse Error:" /tmp/test.log | head -n 20 | while IFS= read -r line; do
+              echo "::error::$line"
             done
             exit 1
           fi

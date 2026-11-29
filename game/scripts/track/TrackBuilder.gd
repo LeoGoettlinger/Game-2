@@ -279,7 +279,7 @@ func _build_curbs_mesh() -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var v_scale := 1.0 / 6.0
 
-	for side in [-1.0, 1.0]:
+	for side: float in [-1.0, 1.0]:
 		for i in range(n):
 			var s0 := spline.samples[i]
 			var s1 := spline.samples[(i + 1) % n]
@@ -298,10 +298,10 @@ func _build_curbs_mesh() -> void:
 			var u1: Vector3 = s1["up"]
 			var hw1 := float(s1["half_width"])
 
-			var in0 := p0 + r0 * (side * (hw0 - 0.10)) + u0 * 0.02
-			var out0 := p0 + r0 * (side * (hw0 + CURB_WIDTH)) + u0 * CURB_HEIGHT
-			var in1 := p1 + r1 * (side * (hw1 - 0.10)) + u1 * 0.02
-			var out1 := p1 + r1 * (side * (hw1 + CURB_WIDTH)) + u1 * CURB_HEIGHT
+			var in0: Vector3 = p0 + r0 * (side * (hw0 - 0.10)) + u0 * 0.02
+			var out0: Vector3 = p0 + r0 * (side * (hw0 + CURB_WIDTH)) + u0 * CURB_HEIGHT
+			var in1: Vector3 = p1 + r1 * (side * (hw1 - 0.10)) + u1 * 0.02
+			var out1: Vector3 = p1 + r1 * (side * (hw1 + CURB_WIDTH)) + u1 * CURB_HEIGHT
 
 			if side > 0.0:
 				_add_quad_st(st, in0, out0, out1, in1, u0, u1, Vector2(0, v0), Vector2(1, v0), Vector2(1, v1), Vector2(0, v1))
@@ -331,7 +331,7 @@ func _build_shoulders_and_supports() -> void:
 	var skirt_drop := 5.5
 	var v_scale := 1.0 / 16.0
 
-	for side in [-1.0, 1.0]:
+	for side: float in [-1.0, 1.0]:
 		for i in range(n):
 			var s0 := spline.samples[i]
 			var s1 := spline.samples[(i + 1) % n]
@@ -350,13 +350,13 @@ func _build_shoulders_and_supports() -> void:
 			var u1: Vector3 = s1["up"]
 			var hw1 := float(s1["half_width"]) + CURB_WIDTH
 
-			var in0 := p0 + r0 * (side * hw0) - u0 * 0.04
-			var mid0 := p0 + r0 * (side * (hw0 + SHOULDER_EXTRA)) - u0 * 0.12
-			var far0 := p0 + r0 * (side * (hw0 + SHOULDER_EXTRA + skirt_w)) - Vector3.UP * skirt_drop
+			var in0: Vector3 = p0 + r0 * (side * hw0) - u0 * 0.04
+			var mid0: Vector3 = p0 + r0 * (side * (hw0 + SHOULDER_EXTRA)) - u0 * 0.12
+			var far0: Vector3 = p0 + r0 * (side * (hw0 + SHOULDER_EXTRA + skirt_w)) - Vector3.UP * skirt_drop
 
-			var in1 := p1 + r1 * (side * hw1) - u1 * 0.04
-			var mid1 := p1 + r1 * (side * (hw1 + SHOULDER_EXTRA)) - u1 * 0.12
-			var far1 := p1 + r1 * (side * (hw1 + SHOULDER_EXTRA + skirt_w)) - Vector3.UP * skirt_drop
+			var in1: Vector3 = p1 + r1 * (side * hw1) - u1 * 0.04
+			var mid1: Vector3 = p1 + r1 * (side * (hw1 + SHOULDER_EXTRA)) - u1 * 0.12
+			var far1: Vector3 = p1 + r1 * (side * (hw1 + SHOULDER_EXTRA + skirt_w)) - Vector3.UP * skirt_drop
 
 			if side > 0.0:
 				_add_quad_st(st, in0, mid0, mid1, in1, u0, u1, Vector2(0, v0), Vector2(0.25, v0), Vector2(0.25, v1), Vector2(0, v1))
@@ -401,7 +401,7 @@ func _build_barriers_mesh() -> void:
 	var env_cfg: Dictionary = track_data.get("environment", {})
 	var is_night := bool(env_cfg.get("is_night", false))
 
-	for side in [-1.0, 1.0]:
+	for side: float in [-1.0, 1.0]:
 		for i in range(n):
 			var s0 := spline.samples[i]
 			var s1 := spline.samples[(i + 1) % n]
@@ -415,12 +415,12 @@ func _build_barriers_mesh() -> void:
 			var u1: Vector3 = s1["up"]
 			var off1 := float(s1["half_width"]) + CURB_WIDTH + SHOULDER_EXTRA - 0.15
 
-			var b0 := p0 + r0 * (side * off0)
-			var t0 := b0 + u0 * BARRIER_HEIGHT
-			var b1 := p1 + r1 * (side * off1)
-			var t1 := b1 + u1 * BARRIER_HEIGHT
-			var inward_n0 := -r0 * side
-			var inward_n1 := -r1 * side
+			var b0: Vector3 = p0 + r0 * (side * off0)
+			var t0: Vector3 = b0 + u0 * BARRIER_HEIGHT
+			var b1: Vector3 = p1 + r1 * (side * off1)
+			var t1: Vector3 = b1 + u1 * BARRIER_HEIGHT
+			var inward_n0: Vector3 = -r0 * side
+			var inward_n1: Vector3 = -r1 * side
 
 			# Inner facing wall + top rail cap
 			if side > 0.0:
@@ -462,7 +462,7 @@ func _build_start_gantry() -> void:
 	steel_mat.metallic = 0.6
 	steel_mat.roughness = 0.38
 
-	for side in [-1.0, 1.0]:
+	for side: float in [-1.0, 1.0]:
 		var pillar := MeshInstance3D.new()
 		var pm := BoxMesh.new()
 		pm.size = Vector3(1.1, height, 1.2)
@@ -609,9 +609,9 @@ func _build_biome_scenery() -> void:
 	# Grandstands on Start/Finish straight
 	var gs_scene := _load_model("res://assets/models/prop_grandstand.glb")
 	if gs_scene != null:
-		for dist_off in [-28.0, 12.0]:
+		for dist_off: float in [-28.0, 12.0]:
 			var f := spline.sample_at_distance(fposmod(dist_off, spline.total_length))
-			for side in [-1.0, 1.0]:
+			for side: float in [-1.0, 1.0]:
 				var pos: Vector3 = f["pos"] + (f["right"] as Vector3) * (side * (float(f["half_width"]) + 11.5))
 				var gs := gs_scene.instantiate() as Node3D
 				gs.position = pos
@@ -649,7 +649,7 @@ func _build_biome_scenery() -> void:
 		if lamp != null:
 			for i in range(6, n, 10):
 				var f := spline.samples[i]
-				for side in [-1.0, 1.0]:
+				for side: float in [-1.0, 1.0]:
 					var l_inst := lamp.instantiate() as Node3D
 					var p: Vector3 = f["pos"] + (f["right"] as Vector3) * (side * (float(f["half_width"]) + 4.4))
 					l_inst.position = p
@@ -666,9 +666,9 @@ func _build_biome_scenery() -> void:
 		var sr: Vector3 = s["right"]
 		var hw := float(s["half_width"])
 
-		for side in [-1.0, 1.0]:
+		for side: float in [-1.0, 1.0]:
 			var extra_dist := rng.randf_range(7.5, 28.0)
-			var world_p := sp + sr * (side * (hw + extra_dist))
+			var world_p: Vector3 = sp + sr * (side * (hw + extra_dist))
 			world_p.y = sp.y - rng.randf_range(0.4, 2.2)
 
 			# Guarantee ZERO intrusion onto any other track segment

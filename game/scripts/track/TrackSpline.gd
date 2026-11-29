@@ -144,9 +144,9 @@ func sample_at_distance(dist: float) -> Dictionary:
 		}
 	var wrapped := fposmod(dist, total_length)
 	var f_idx := (wrapped / total_length) * float(n)
-	var i0 := posmod(int(floor(f_idx)), n)
+	var i0 := posmod(int(floorf(f_idx)), n)
 	var i1 := (i0 + 1) % n
-	var alpha := f_idx - floor(f_idx)
+	var alpha: float = f_idx - floorf(f_idx)
 	var s0 := samples[i0]
 	var s1 := samples[i1]
 
