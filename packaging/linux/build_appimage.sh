@@ -25,6 +25,8 @@ install -m 644 packaging/linux/com.apexhorizon.ApexHorizon.desktop \
   "$APPDIR/usr/share/applications/com.apexhorizon.ApexHorizon.desktop"
 install -m 644 packaging/linux/com.apexhorizon.ApexHorizon.metainfo.xml \
   "$APPDIR/usr/share/metainfo/com.apexhorizon.ApexHorizon.metainfo.xml"
+install -m 644 packaging/linux/com.apexhorizon.ApexHorizon.metainfo.xml \
+  "$APPDIR/usr/share/metainfo/com.apexhorizon.ApexHorizon.appdata.xml"
 install -m 644 packaging/icons/icon_256.png \
   "$APPDIR/com.apexhorizon.ApexHorizon.png"
 install -m 644 packaging/icons/icon_256.png \

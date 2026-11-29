@@ -263,11 +263,32 @@ jobs:
 
       - name: Export macOS Universal App & Package DMG (.dmg)
         run: |
+          set +e
           mkdir -p builds/macos dist
-          "$GODOT_BIN" --headless --path game --import --quit
-          "$GODOT_BIN" --headless --path game --export-release "macOS" ../builds/macos/ApexHorizon.zip
+          "$GODOT_BIN" --headless --path game --import --quit > /tmp/macos_import.log 2>&1
+          RC1=$?
+          cat /tmp/macos_import.log
+          if [ $RC1 -ne 0 ]; then
+            tail -n 25 /tmp/macos_import.log | while IFS= read -r line; do echo "::error::IMPORT: $line"; done
+            exit $RC1
+          fi
+
+          "$GODOT_BIN" --headless --path game --export-release "macOS" "../builds/macos/ApexHorizon.zip" > /tmp/macos_export.log 2>&1
+          RC2=$?
+          cat /tmp/macos_export.log
+          if [ $RC2 -ne 0 ] || [ ! -f "builds/macos/ApexHorizon.zip" ]; then
+            tail -n 30 /tmp/macos_export.log | while IFS= read -r line; do echo "::error::EXPORT: $line"; done
+            exit 1
+          fi
+
           chmod +x packaging/macos/build_dmg.sh
-          ./packaging/macos/build_dmg.sh "${{ needs.determine-version.outputs.version }}" builds/macos/ApexHorizon.zip dist
+          ./packaging/macos/build_dmg.sh "${{ needs.determine-version.outputs.version }}" builds/macos/ApexHorizon.zip dist > /tmp/macos_dmg.log 2>&1
+          RC3=$?
+          cat /tmp/macos_dmg.log
+          if [ $RC3 -ne 0 ]; then
+            tail -n 30 /tmp/macos_dmg.log | while IFS= read -r line; do echo "::error::DMG: $line"; done
+            exit $RC3
+          fi
 
       - name: Upload macOS DMG Artifact
         uses: actions/upload-artifact@v4
@@ -297,6 +318,10 @@ jobs:
               echo "ERROR: Missing .$ext package!"
               exit 1
             fi
+          done
+          for f in *.dmg *.flatpak *.deb *.AppImage *.exe *.msi; do
+            sz=$(du -h "$f" | cut -f1)
+            echo "::notice::Package ready: ${f} (${sz})"
           done
           sha256sum *.dmg *.flatpak *.deb *.AppImage *.exe *.msi > SHA256SUMS.txt
           cat SHA256SUMS.txt

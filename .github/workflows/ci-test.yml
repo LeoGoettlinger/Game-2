@@ -108,7 +108,29 @@ jobs:
               exit 1
             fi
           done
-          echo "::notice::Captured all 4 rendered 3D screenshots cleanly!"
+          ERR_COUNT=$(grep -cE "SCRIPT ERROR:" /tmp/visual.log || true)
+          if [ "$ERR_COUNT" -gt 0 ]; then
+            grep -E "SCRIPT ERROR:" /tmp/visual.log | head -n 20 | while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          fi
+          python3 - <<'PYEOF'
+          import os, zlib, struct
+          d = os.environ["SCREENSHOT_DIR"]
+          for fn in sorted(os.listdir(d)):
+              if not fn.endswith(".png"):
+                  continue
+              p = os.path.join(d, fn)
+              sz = os.path.getsize(p)
+              with open(p, "rb") as f:
+                  sig = f.read(8)
+                  assert sig == b"\x89PNG\r\n\x1a\n", f"Bad PNG {fn}"
+                  _len, ctype = struct.unpack(">I4s", f.read(8))
+                  assert ctype == b"IHDR"
+                  w, h, depth, ctype_b = struct.unpack(">IIBB", f.read(10))
+              assert w == 1280 and h == 720, f"Unexpected size {w}x{h} for {fn}"
+              assert sz > 40000, f"Screenshot {fn} suspiciously small ({sz} bytes - blank screen?)"
+              print(f"::notice::Rendered {fn}: {w}x{h}, {sz // 1024} KB (verified rich frame)")
+          PYEOF
 
       - name: Upload Visual Smoke Screenshots
         uses: actions/upload-artifact@v4
