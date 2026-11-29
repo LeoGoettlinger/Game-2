@@ -11,9 +11,13 @@ const BARRIER_HEIGHT: float = 1.15
 
 var spline: TrackSpline
 var track_data: Dictionary = {}
+var weather_mode: String = "clear"
+var mirror_mode: bool = false
 var boost_pad_distances: Array[float] = []
 var start_light_materials: Array[StandardMaterial3D] = []
 var _boost_pad_mat: StandardMaterial3D = null
+var _lava_mat: StandardMaterial3D = null
+var _weather_anchor: Node3D = null
 var _anim_time: float = 0.0
 
 
@@ -21,19 +25,30 @@ func _process(delta: float) -> void:
 	_anim_time += delta
 	if _boost_pad_mat != null:
 		_boost_pad_mat.emission_energy_multiplier = 1.65 + 0.65 * sin(_anim_time * 5.2)
+	if _lava_mat != null:
+		_lava_mat.emission_energy_multiplier = 1.45 + 0.35 * sin(_anim_time * 2.1)
 
 
-func build_track(data: Dictionary) -> TrackSpline:
+func update_weather_anchor(world_pos: Vector3) -> void:
+	if _weather_anchor != null and is_instance_valid(_weather_anchor):
+		_weather_anchor.global_position = world_pos
+
+
+func build_track(data: Dictionary, weather: String = "clear", mirror: bool = false) -> TrackSpline:
 	track_data = data
+	weather_mode = weather
+	mirror_mode = mirror
 	boost_pad_distances.clear()
 	start_light_materials.clear()
 	_boost_pad_mat = null
+	_lava_mat = null
+	_weather_anchor = null
 
 	for child in get_children():
 		child.queue_free()
 
 	spline = TrackSpline.new()
-	spline.build_from_control_points(data.get("control_points", []), 4.5)
+	spline.build_from_control_points(data.get("control_points", []), 4.5, mirror)
 
 	_build_environment()
 	_build_sky_features()
@@ -47,6 +62,7 @@ func build_track(data: Dictionary) -> TrackSpline:
 	_build_boost_pads()
 	_build_corner_chevrons()
 	_build_biome_scenery()
+	_build_weather_particles()
 
 	return spline
 
@@ -77,8 +93,34 @@ func _build_environment() -> void:
 
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(str(env_cfg.get("sky_top", "#244890")))
-	sky_mat.sky_horizon_color = Color(str(env_cfg.get("sky_horizon", "#ff9955")))
+	var top_col: Color = Color(str(env_cfg.get("sky_top", "#244890")))
+	var hor_col: Color = Color(str(env_cfg.get("sky_horizon", "#ff9955")))
+	var fog_col: Color = Color(str(env_cfg.get("fog_color", "#ccaa88")))
+	var fog_den: float = float(env_cfg.get("fog_density", 0.0005))
+	var sun_nrg: float = float(env_cfg.get("sun_energy", 1.35))
+
+	match weather_mode:
+		"rain":
+			top_col = top_col.lerp(Color(0.09, 0.13, 0.21), 0.72)
+			hor_col = hor_col.lerp(Color(0.24, 0.30, 0.40), 0.72)
+			fog_col = fog_col.lerp(Color(0.26, 0.32, 0.42), 0.75)
+			fog_den = maxf(fog_den, 0.0022)
+			sun_nrg *= 0.58
+		"snow":
+			top_col = top_col.lerp(Color(0.42, 0.52, 0.66), 0.65)
+			hor_col = hor_col.lerp(Color(0.78, 0.85, 0.94), 0.75)
+			fog_col = Color(0.80, 0.86, 0.94)
+			fog_den = maxf(fog_den, 0.0028)
+			sun_nrg *= 0.75
+		"fog":
+			top_col = top_col.lerp(Color(0.32, 0.36, 0.44), 0.7)
+			hor_col = hor_col.lerp(Color(0.58, 0.62, 0.68), 0.78)
+			fog_col = fog_col.lerp(Color(0.62, 0.66, 0.72), 0.72)
+			fog_den = 0.0064
+			sun_nrg *= 0.52
+
+	sky_mat.sky_top_color = top_col
+	sky_mat.sky_horizon_color = hor_col
 	sky_mat.ground_horizon_color = Color(str(env_cfg.get("ground_horizon", "#557799")))
 	sky_mat.ground_bottom_color = Color(str(env_cfg.get("ground_bottom", "#223344")))
 	sky_mat.sky_curve = 0.22
@@ -92,8 +134,8 @@ func _build_environment() -> void:
 	env.ambient_light_energy = float(env_cfg.get("ambient_energy", 0.7))
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true
-	env.fog_light_color = Color(str(env_cfg.get("fog_color", "#ccaa88")))
-	env.fog_density = float(env_cfg.get("fog_density", 0.0005))
+	env.fog_light_color = fog_col
+	env.fog_density = fog_den
 
 	world_env.environment = env
 	add_child(world_env)
@@ -101,7 +143,7 @@ func _build_environment() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.name = "SunLight"
 	sun.light_color = Color(str(env_cfg.get("sun_color", "#fff2dd")))
-	sun.light_energy = float(env_cfg.get("sun_energy", 1.35))
+	sun.light_energy = sun_nrg
 	sun.shadow_enabled = true
 	sun.shadow_bias = 0.08
 	sun.directional_shadow_max_distance = 180.0
@@ -137,20 +179,29 @@ func _build_world_ground() -> void:
 	ground_mi.position = center
 	add_child(ground_mi)
 
-	# Stylized turquoise ocean plane for Coastal Sunset
+	# Stylized ocean or glowing molten lava sea
 	if bool(env_cfg.get("has_ocean", false)):
 		var ocean_mesh := PlaneMesh.new()
 		ocean_mesh.size = Vector2(3600.0, 3600.0)
 		var ocean_mat := StandardMaterial3D.new()
-		ocean_mat.albedo_color = Color(str(env_cfg.get("ocean_color", "#0e7fa8")))
-		ocean_mat.metallic = 0.25
-		ocean_mat.roughness = 0.16
+		var o_col: Color = Color(str(env_cfg.get("ocean_color", "#0e7fa8")))
+		ocean_mat.albedo_color = o_col
+		if bool(env_cfg.get("ocean_emissive", false)):
+			ocean_mat.emission_enabled = true
+			ocean_mat.emission = o_col
+			ocean_mat.emission_energy_multiplier = 1.55
+			ocean_mat.roughness = 0.35
+			_lava_mat = ocean_mat
+		else:
+			ocean_mat.metallic = 0.25
+			ocean_mat.roughness = 0.16
 		ocean_mesh.material = ocean_mat
 
 		var ocean_mi := MeshInstance3D.new()
 		ocean_mi.name = "OceanPlane"
 		ocean_mi.mesh = ocean_mesh
-		ocean_mi.position = Vector3(center.x + 560.0, float(env_cfg.get("ocean_level", -7.5)), center.z)
+		var ocean_x: float = center.x if bool(env_cfg.get("ocean_emissive", false)) else (center.x + (-560.0 if mirror_mode else 560.0))
+		ocean_mi.position = Vector3(ocean_x, float(env_cfg.get("ocean_level", -7.5)), center.z)
 		add_child(ocean_mi)
 
 	# Distant stylized horizon mountain peaks for Alpine & Coastal & Canyon
@@ -247,8 +298,17 @@ func _build_road_mesh() -> void:
 	if tex != null:
 		road_mat.albedo_texture = tex
 	var is_night := bool(track_data.get("environment", {}).get("is_night", false))
-	road_mat.roughness = 0.28 if is_night else 0.72
-	road_mat.metallic = 0.22 if is_night else 0.04
+	if weather_mode == "rain":
+		road_mat.roughness = 0.14
+		road_mat.metallic = 0.28
+		road_mat.albedo_color = Color(0.84, 0.88, 0.95)
+	elif weather_mode == "snow":
+		road_mat.roughness = 0.34
+		road_mat.metallic = 0.08
+		road_mat.albedo_color = Color(0.90, 0.94, 1.0)
+	else:
+		road_mat.roughness = 0.28 if is_night else 0.72
+		road_mat.metallic = 0.22 if is_night else 0.04
 	st.set_material(road_mat)
 
 	var mi := MeshInstance3D.new()
@@ -712,11 +772,16 @@ func _build_biome_scenery() -> void:
 	var arch := _load_model("res://assets/models/prop_neon_arch.glb")
 	var lamp := _load_model("res://assets/models/prop_streetlamp.glb")
 	var boat := _load_model("res://assets/models/prop_sailboat.glb")
+	var sakura_tree := _load_model("res://assets/models/prop_sakura_tree.glb")
+	var torii := _load_model("res://assets/models/prop_torii_gate.glb")
+	var lighthouse := _load_model("res://assets/models/prop_lighthouse.glb")
+	var volcano_spire := _load_model("res://assets/models/prop_volcano_spire.glb")
+	var lava_arch := _load_model("res://assets/models/prop_lava_arch.glb")
 
 	var rock_color := Color(str(env_cfg.get("rock_color", "#8a7a6a")))
 	var n := spline.get_sample_count()
 
-	# Neon Metro Overhead Highway Arches & Streetlamps
+	# Neon Metro & Volcano Caldera Overhead Highway Arches
 	if biome == "neon":
 		if arch != null:
 			for i in range(18, n - 12, 34):
@@ -737,6 +802,14 @@ func _build_biome_scenery() -> void:
 					l_inst.look_at(p + (f["forward"] as Vector3), Vector3.UP)
 					if side > 0.0:
 						l_inst.rotate_y(PI)
+	elif biome == "volcano" and lava_arch != null:
+		for i in range(22, n - 14, 42):
+			var f := spline.samples[i]
+			var la_inst := lava_arch.instantiate() as Node3D
+			la_inst.transform = _frame_transform(f)
+			var sx := (float(f["width"]) + 6.0) / 22.0
+			la_inst.scale = Vector3(sx, 1.05, 1.05)
+			add_child(la_inst)
 
 	# Trackside biome props along spline (always verified outside road clearance!)
 	var step := 6 if biome != "neon" else 8
@@ -795,6 +868,28 @@ func _build_biome_scenery() -> void:
 						chosen = tower
 						prop_scale = rng.randf_range(0.9, 1.9)
 						world_p.y = -4.0
+				"sakura":
+					if roll < 0.62:
+						chosen = sakura_tree
+						prop_scale = rng.randf_range(0.95, 1.55)
+					elif roll < 0.78 and extra_dist > 11.0:
+						chosen = torii
+						prop_scale = rng.randf_range(0.9, 1.25)
+					elif roll < 0.88 and extra_dist > 17.0:
+						chosen = lighthouse
+						prop_scale = rng.randf_range(0.85, 1.15)
+					else:
+						chosen = rock
+						is_rock = true
+						prop_scale = rng.randf_range(1.0, 1.9)
+				"volcano":
+					if roll < 0.74:
+						chosen = volcano_spire
+						prop_scale = rng.randf_range(0.9, 1.85)
+					else:
+						chosen = rock
+						is_rock = true
+						prop_scale = rng.randf_range(1.4, 2.8)
 
 			if chosen != null:
 				var inst := chosen.instantiate() as Node3D
@@ -808,17 +903,129 @@ func _build_biome_scenery() -> void:
 					_tint_meshes(inst, rock_color)
 				add_child(inst)
 
-	# Coastal sailboats out on the ocean
-	if biome == "coastal" and boat != null:
+	# Coastal & Sakura sailboats and iconic water Torii gates out on the bay
+	if (biome == "coastal" or biome == "sakura") and boat != null:
 		var ocean_y := float(env_cfg.get("ocean_level", -7.5))
+		var ocean_dir: float = -1.0 if mirror_mode else 1.0
 		for b_idx in range(10):
-			var bx := spline.bounds_max.x + rng.randf_range(80.0, 320.0)
+			var bx := (spline.bounds_min.x - rng.randf_range(80.0, 300.0)) if mirror_mode else (spline.bounds_max.x + rng.randf_range(80.0, 300.0))
 			var bz := rng.randf_range(spline.bounds_min.y - 120.0, spline.bounds_max.y + 120.0)
-			var b_inst := boat.instantiate() as Node3D
-			b_inst.position = Vector3(bx, ocean_y, bz)
-			b_inst.rotation.y = rng.randf_range(0.0, TAU)
-			b_inst.scale = Vector3.ONE * rng.randf_range(1.2, 1.9)
-			add_child(b_inst)
+			if biome == "sakura" and b_idx < 3 and torii != null:
+				var wt := torii.instantiate() as Node3D
+				wt.position = Vector3(bx - ocean_dir * 35.0, ocean_y - 0.5, bz)
+				wt.rotation.y = rng.randf_range(0.0, TAU)
+				wt.scale = Vector3.ONE * rng.randf_range(1.6, 2.3)
+				add_child(wt)
+			else:
+				var b_inst := boat.instantiate() as Node3D
+				b_inst.position = Vector3(bx, ocean_y, bz)
+				b_inst.rotation.y = rng.randf_range(0.0, TAU)
+				b_inst.scale = Vector3.ONE * rng.randf_range(1.2, 1.9)
+				add_child(b_inst)
+
+
+func _build_weather_particles() -> void:
+	_weather_anchor = Node3D.new()
+	_weather_anchor.name = "WeatherParticlesAnchor"
+	add_child(_weather_anchor)
+
+	var biome: String = str(track_data.get("biome", "coastal"))
+
+	# Weather emitter (Rain or Snow)
+	if weather_mode == "rain":
+		_weather_anchor.add_child(_make_ambient_emitter(
+			"res://assets/textures/particle_rain.png",
+			140,
+			0.75,
+			Vector3(36.0, 14.0, 36.0),
+			Vector3(0.0, -34.0, 0.0),
+			Vector3(0.0, 12.0, 0.0),
+			Vector2(0.14, 1.1),
+			Color(0.82, 0.92, 1.0, 0.72),
+			false
+		))
+	elif weather_mode == "snow":
+		_weather_anchor.add_child(_make_ambient_emitter(
+			"res://assets/textures/particle_snow.png",
+			120,
+			2.6,
+			Vector3(40.0, 16.0, 40.0),
+			Vector3(1.5, -5.5, 1.0),
+			Vector3(0.0, 11.0, 0.0),
+			Vector2(0.28, 0.28),
+			Color(0.95, 0.98, 1.0, 0.85),
+			false
+		))
+
+	# Signature biome ambient particles (floating cherry blossoms on Sakura Harbor, rising embers on Volcano Caldera!)
+	if biome == "sakura":
+		_weather_anchor.add_child(_make_ambient_emitter(
+			"res://assets/textures/particle_petal.png",
+			85,
+			3.4,
+			Vector3(44.0, 12.0, 44.0),
+			Vector3(2.4, -2.1, 1.2),
+			Vector3(0.0, 8.0, 0.0),
+			Vector2(0.32, 0.22),
+			Color(1.0, 0.74, 0.88, 0.92),
+			false
+		))
+	elif biome == "volcano":
+		_weather_anchor.add_child(_make_ambient_emitter(
+			"res://assets/textures/particle_spark.png",
+			90,
+			2.2,
+			Vector3(44.0, 10.0, 44.0),
+			Vector3(0.8, 4.2, -0.6),
+			Vector3(0.0, 2.0, 0.0),
+			Vector2(0.30, 0.30),
+			Color(1.0, 0.52, 0.14, 0.95),
+			true
+		))
+
+
+func _make_ambient_emitter(
+	tex_path: String,
+	amount: int,
+	lifetime: float,
+	box_extents: Vector3,
+	grav: Vector3,
+	offset: Vector3,
+	quad_size: Vector2,
+	col: Color,
+	additive: bool
+) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.position = offset
+	p.amount = amount
+	p.lifetime = lifetime
+	p.preprocess = lifetime * 0.5
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = box_extents
+	p.gravity = grav
+	p.initial_velocity_min = 0.5
+	p.initial_velocity_max = 2.0
+	p.direction = grav.normalized()
+	p.spread = 18.0
+	p.color = col
+
+	var qm := QuadMesh.new()
+	qm.size = quad_size
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_color = col
+	if additive:
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	var tex := _load_tex(tex_path)
+	if tex != null:
+		mat.albedo_texture = tex
+	qm.material = mat
+	p.mesh = qm
+	return p
 
 
 func _frame_transform(f: Dictionary) -> Transform3D:

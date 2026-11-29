@@ -22,8 +22,12 @@ var lap_timer: float = 0.0
 var total_race_time: float = 0.0
 var best_lap_time: float = 0.0
 var finished: bool = false
+var eliminated: bool = false
 var finish_time: float = 0.0
 var race_position: int = 1
+var drift_combo: int = 1
+var drift_combo_timer: float = 0.0
+var drift_attack_score: int = 0
 
 var _lap_splits: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var _best_splits: Array[float] = [0.0, 0.0, 0.0, 0.0]
@@ -55,7 +59,9 @@ func setup(
 	is_night: bool,
 	world_parent: Node3D,
 	p_is_remote_networked: bool = false,
-	p_is_human_racer: bool = false
+	p_is_human_racer: bool = false,
+	p_weather: String = "clear",
+	p_ignore_upgrades: bool = false
 ) -> void:
 	racer_id = p_racer_id
 	display_name = p_display_name
@@ -63,17 +69,28 @@ func setup(
 	is_player = p_is_player
 	is_remote_networked = p_is_remote_networked
 	is_human_racer = p_is_player or p_is_human_racer
+	eliminated = false
+	drift_combo = 1
+	drift_combo_timer = 0.0
+	drift_attack_score = 0
 
-	var car_data := DataManager.get_car(car_id)
+	var car_data: Dictionary = SaveManager.get_effective_car_data(car_id, p_ignore_upgrades) if is_player else DataManager.get_car(car_id)
 	car_name = str(car_data.get("name", car_id))
 
 	physics = CarPhysics.new()
 	physics.configure(car_data)
+	if p_weather == "rain":
+		physics.weather_grip_mult = 0.84
+	elif p_weather == "snow":
+		physics.weather_grip_mult = 0.78
+	else:
+		physics.weather_grip_mult = 1.0
 
 	visuals = CarVisuals.new()
 	visuals.name = "Visuals"
 	add_child(visuals)
-	visuals.setup(car_data, livery_index, false, is_night)
+	visuals.setup(car_data, livery_index, false, is_night or p_weather == "fog" or p_weather == "rain")
+	visuals.set_weather(p_weather)
 	if is_player:
 		visuals.setup_skidmark_pool(world_parent)
 	else:
@@ -204,7 +221,9 @@ func step_vehicle(
 		_reset_cooldown = maxf(0.0, _reset_cooldown - dt)
 
 	var input_state: Dictionary
-	if is_player and not finished:
+	if eliminated:
+		input_state = {"throttle": 0.0, "brake": 1.0, "steer": 0.0, "drift": false, "nitro": false}
+	elif is_player and not finished:
 		input_state = _read_player_input()
 		if can_drive and Input.is_action_just_pressed("reset_car") and _reset_cooldown <= 0.0:
 			physics.reset_to_track(spline)
@@ -234,10 +253,19 @@ func step_vehicle(
 
 	# Emit player telemetry events & audio feedback
 	if is_player:
+		if drift_combo_timer > 0.0 and not physics.is_drifting:
+			drift_combo_timer -= dt
+			if drift_combo_timer <= 0.0:
+				drift_combo = 1
+
 		var tier := int(events.get("drift_boost_tier", 0))
 		if tier > 0:
 			var banked := int(events.get("drift_points_banked", 0))
-			EventBus.drift_boost_triggered.emit(tier, banked)
+			var mult_pts: int = banked * drift_combo
+			drift_attack_score += mult_pts
+			drift_combo = mini(5, drift_combo + 1)
+			drift_combo_timer = 4.2
+			EventBus.drift_boost_triggered.emit(tier, mult_pts)
 			AudioManager.play_sfx("drift_boost", -2.0, 0.92 + float(tier) * 0.14)
 
 		if physics.is_drifting:
@@ -337,7 +365,9 @@ func _update_lap_progress(track_length: float, total_laps: int) -> Dictionary:
 		_lap_splits[hit_sector] = lap_timer
 		if _best_splits[hit_sector] > 0.0:
 			var delta_sec: float = lap_timer - _best_splits[hit_sector]
-			EventBus.sector_split_updated.emit(hit_sector, delta_sec)
+			EventBus.sector_split_updated.emit(hit_sector + 1, delta_sec, true)
+		else:
+			EventBus.sector_split_updated.emit(hit_sector + 1, 0.0, false)
 
 	var result := {}
 	# Detect clean crossing from end of lap (> 82%) to start (< 20%) with all 4 checkpoints hit

@@ -19,9 +19,26 @@ func _ready() -> void:
 
 	GameState.selected_track_id = "neon_metro"
 	GameState.selected_car_id = "apex_prototype"
+	GameState.weather_mode = "clear"
+	GameState.mirror_mode = false
 	GameState.race_mode = GameState.RaceMode.SINGLE_RACE
 	await _capture_scene("res://scenes/RaceScene.tscn", out_dir.path_join("04_race_neon.png"), 12)
 
+	GameState.selected_track_id = "sakura_harbor"
+	GameState.selected_car_id = "kaze_drifter"
+	GameState.weather_mode = "rain"
+	GameState.mirror_mode = false
+	GameState.race_mode = GameState.RaceMode.DRIFT_ATTACK
+	await _capture_scene("res://scenes/RaceScene.tscn", out_dir.path_join("06_race_sakura.png"), 12)
+
+	GameState.selected_track_id = "volcano_caldera"
+	GameState.selected_car_id = "titan_v8"
+	GameState.weather_mode = "clear"
+	GameState.mirror_mode = false
+	GameState.race_mode = GameState.RaceMode.ELIMINATION
+	await _capture_scene("res://scenes/RaceScene.tscn", out_dir.path_join("07_race_volcano.png"), 12)
+
+	GameState.weather_mode = "clear"
 	AudioManager.stop_vehicle_audio()
 	print("Visual smoke screenshots saved to: " + out_dir)
 	get_tree().quit(0)

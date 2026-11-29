@@ -17,6 +17,7 @@ var _car_class_lbl: Label
 var _car_desc_lbl: Label
 var _stats_vbox: VBoxContainer
 var _livery_hbox: HBoxContainer
+var _upgrades_vbox: VBoxContainer
 var _action_btn: Button
 var _rev_btn: Button
 var _status_lbl: Label
@@ -189,19 +190,25 @@ func _build_ui_overlay() -> void:
 	next_btn.pressed.connect(func(): _show_car(posmod(_current_idx + 1, _cars.size())))
 	nav_row.add_child(next_btn)
 
-	# Right Info & Customization Panel
+	# Right Info & Customization Panel (Scrollable so Stats + Liveries + 4x3 Upgrades fit 720p & 4K cleanly!)
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	panel.offset_left = -450
-	panel.offset_right = -28
-	panel.offset_top = -255
-	panel.offset_bottom = 265
-	panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_BG_PANEL, UITheme.COL_CYAN, 14, 2, 24, 20))
+	panel.offset_left = -465
+	panel.offset_right = -24
+	panel.offset_top = -290
+	panel.offset_bottom = 310
+	panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_BG_PANEL, UITheme.COL_CYAN, 14, 2, 20, 16))
 	root.add_child(panel)
 
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.add_child(scroll)
+
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
-	panel.add_child(vb)
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 8)
+	scroll.add_child(vb)
 
 	_car_class_lbl = Label.new()
 	_car_class_lbl.add_theme_font_size_override("font_size", 14)
@@ -232,6 +239,16 @@ func _build_ui_overlay() -> void:
 	_livery_hbox = HBoxContainer.new()
 	_livery_hbox.add_theme_constant_override("separation", 10)
 	vb.add_child(_livery_hbox)
+
+	var upg_title := Label.new()
+	upg_title.text = Localization.t("garage_tuning_title")
+	upg_title.add_theme_font_size_override("font_size", 14)
+	upg_title.add_theme_color_override("font_color", UITheme.COL_GOLD)
+	vb.add_child(upg_title)
+
+	_upgrades_vbox = VBoxContainer.new()
+	_upgrades_vbox.add_theme_constant_override("separation", 5)
+	vb.add_child(_upgrades_vbox)
 
 	_status_lbl = Label.new()
 	_status_lbl.add_theme_font_size_override("font_size", 14)
@@ -280,10 +297,11 @@ func _show_car(index: int) -> void:
 	_car_desc_lbl.text = Localization.t(str(car.get("desc_key", "")))
 	_status_lbl.text = ""
 
-	# Rebuild Stat Bars
+	# Rebuild Stat Bars (reflects live performance upgrades!)
 	for c in _stats_vbox.get_children():
 		c.queue_free()
-	var stats: Dictionary = car.get("stats", {})
+	var eff_car: Dictionary = SaveManager.get_effective_car_data(cid, false)
+	var stats: Dictionary = eff_car.get("stats", car.get("stats", {}))
 	var stat_defs := [
 		["speed", "stat_speed", Color("#f43f5e")],
 		["acceleration", "stat_accel", Color("#fb923c")],
@@ -342,6 +360,56 @@ func _show_car(index: int) -> void:
 	var unlocked := SaveManager.is_car_unlocked(cid)
 	var equipped := SaveManager.get_selected_car() == cid
 	var price := int(car.get("price", 0))
+
+	# Rebuild 4x3 Performance Tuning Upgrades
+	if _upgrades_vbox != null:
+		for c in _upgrades_vbox.get_children():
+			c.queue_free()
+		var upg_defs := [
+			["engine", "upg_engine", Color("#f43f5e")],
+			["turbo", "upg_turbo", Color("#fb923c")],
+			["handling", "upg_handling", Color("#22c55e")],
+			["drift", "upg_drift", Color("#a855f7")],
+		]
+		for ud in upg_defs:
+			var ukey: String = str(ud[0])
+			var ulvl: int = SaveManager.get_upgrade_level(cid, ukey)
+			var ucost: int = SaveManager.get_upgrade_cost(cid, ukey)
+			var urow := HBoxContainer.new()
+			urow.add_theme_constant_override("separation", 8)
+			var ulbl := Label.new()
+			var pips: String = "★".repeat(ulvl) + "☆".repeat(SaveManager.UPGRADE_MAX_LEVEL - ulvl)
+			ulbl.text = "%s  %s" % [Localization.t(str(ud[1])), pips]
+			ulbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			ulbl.add_theme_font_size_override("font_size", 13)
+			ulbl.add_theme_color_override("font_color", ud[2] as Color)
+			urow.add_child(ulbl)
+
+			var ubtn := Button.new()
+			ubtn.custom_minimum_size = Vector2(126, 30)
+			ubtn.add_theme_font_size_override("font_size", 12)
+			if not unlocked:
+				ubtn.text = Localization.t("garage_locked_short")
+				ubtn.disabled = true
+				UITheme.style_button(ubtn, false, UITheme.COL_BORDER)
+			elif ulvl >= SaveManager.UPGRADE_MAX_LEVEL:
+				ubtn.text = Localization.t("upg_max")
+				ubtn.disabled = true
+				UITheme.style_button(ubtn, false, UITheme.COL_GREEN)
+			else:
+				ubtn.text = "+1  •  %d CR" % ucost
+				UITheme.style_button(ubtn, SaveManager.get_credits() >= ucost, UITheme.COL_GOLD)
+				var cap_ukey: String = ukey
+				ubtn.pressed.connect(func():
+					if SaveManager.purchase_upgrade(cid, cap_ukey):
+						AudioManager.play_sfx("ui_unlock", -2.0, 1.15)
+						_show_car(_current_idx)
+					else:
+						_status_lbl.text = Localization.t("garage_not_enough")
+				)
+			urow.add_child(ubtn)
+			_upgrades_vbox.add_child(urow)
+
 	if not unlocked:
 		_action_btn.text = "%s — %d CR" % [Localization.t("btn_unlock"), price]
 		_action_btn.disabled = false

@@ -46,12 +46,18 @@ func show_results(results: Dictionary) -> void:
 
 	var mode := int(results.get("mode", GameState.RaceMode.SINGLE_RACE))
 	var is_trial := (mode == GameState.RaceMode.TIME_TRIAL)
+	var is_drift := bool(results.get("is_drift_attack", mode == GameState.RaceMode.DRIFT_ATTACK))
 	var player_pos := int(results.get("player_position", 1))
 	var medal := str(results.get("medal", "none"))
 
 	# Title Header
 	var title := Label.new()
-	title.text = Localization.t("results_trial_title") if is_trial else "%s — %s" % [Localization.t("results_title"), Localization.format_position(player_pos)]
+	if is_drift:
+		title.text = "%s — %d PTS" % [Localization.t("menu_drift_attack"), int(results.get("drift_points", 0))]
+	elif is_trial:
+		title.text = Localization.t("results_trial_title")
+	else:
+		title.text = "%s — %s" % [Localization.t("results_title"), Localization.format_position(player_pos)]
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 32)
 	title.add_theme_color_override("font_color", UITheme.COL_GOLD if player_pos <= 3 else Color.WHITE)

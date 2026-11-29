@@ -17,6 +17,8 @@ enum RaceMode {
 	SINGLE_RACE,
 	CHAMPIONSHIP,
 	TIME_TRIAL,
+	ELIMINATION,
+	DRIFT_ATTACK,
 	MULTIPLAYER,
 }
 
@@ -26,6 +28,8 @@ enum Difficulty {
 	PRO,
 }
 
+const WEATHER_MODES: Array[String] = ["clear", "rain", "snow", "fog"]
+
 var current_state: State = State.BOOT
 var race_mode: RaceMode = RaceMode.SINGLE_RACE
 var difficulty: Difficulty = Difficulty.NORMAL
@@ -33,6 +37,10 @@ var difficulty: Difficulty = Difficulty.NORMAL
 var selected_track_id: String = "coastal_sunset"
 var selected_car_id: String = "solaris_gt"
 var selected_laps: int = 3
+var weather_mode: String = "clear"
+var mirror_mode: bool = false
+var stock_cars_only: bool = false
+var mp_sub_mode: String = "race" # "race" or "elimination"
 
 # Grand Prix Championship tracking
 var champ_active: bool = false
@@ -56,24 +64,58 @@ func change_state(new_state: State) -> void:
 	EventBus.game_state_changed.emit(int(old), int(new_state))
 
 
-func start_single_race(track_id: String, car_id: String, laps: int, diff: Difficulty) -> void:
+func start_single_race(track_id: String, car_id: String, laps: int, diff: Difficulty, weather: String = "clear", mirror: bool = false) -> void:
 	race_mode = RaceMode.SINGLE_RACE
 	champ_active = false
 	selected_track_id = track_id
 	selected_car_id = car_id
 	selected_laps = clampi(laps, 1, 5)
 	difficulty = diff
+	weather_mode = weather
+	mirror_mode = mirror
+	stock_cars_only = false
 	SaveManager.set_selected_car(car_id)
 	_goto_scene("res://scenes/RaceScene.tscn")
 
 
-func start_time_trial(track_id: String, car_id: String) -> void:
+func start_elimination(track_id: String, car_id: String, diff: Difficulty, weather: String = "clear", mirror: bool = false) -> void:
+	race_mode = RaceMode.ELIMINATION
+	champ_active = false
+	selected_track_id = track_id
+	selected_car_id = car_id
+	selected_laps = 99
+	difficulty = diff
+	weather_mode = weather
+	mirror_mode = mirror
+	stock_cars_only = false
+	SaveManager.set_selected_car(car_id)
+	_goto_scene("res://scenes/RaceScene.tscn")
+
+
+func start_drift_attack(track_id: String, car_id: String, weather: String = "clear", mirror: bool = false) -> void:
+	race_mode = RaceMode.DRIFT_ATTACK
+	champ_active = false
+	selected_track_id = track_id
+	selected_car_id = car_id
+	selected_laps = 99
+	difficulty = Difficulty.NORMAL
+	weather_mode = weather
+	mirror_mode = mirror
+	stock_cars_only = false
+	SaveManager.set_selected_car(car_id)
+	_goto_scene("res://scenes/RaceScene.tscn")
+
+
+func start_time_trial(track_id: String, car_id: String, weather: String = "clear", mirror: bool = false) -> void:
 	race_mode = RaceMode.TIME_TRIAL
 	champ_active = false
 	selected_track_id = track_id
 	selected_car_id = car_id
 	selected_laps = 3
 	difficulty = Difficulty.NORMAL
+	weather_mode = weather
+	mirror_mode = mirror
+	stock_cars_only = false
 	SaveManager.set_selected_car(car_id)
 	_goto_scene("res://scenes/RaceScene.tscn")
 
@@ -84,6 +126,9 @@ func start_championship(car_id: String, diff: Difficulty) -> void:
 	champ_round_index = 0
 	difficulty = diff
 	selected_car_id = car_id
+	weather_mode = "clear"
+	mirror_mode = false
+	stock_cars_only = false
 	SaveManager.set_selected_car(car_id)
 
 	champ_standings.clear()
@@ -130,6 +175,7 @@ func record_championship_round_results(ordered_names: Array[String]) -> Dictiona
 			bonus_credits = int(bonus_table[player_rank - 1])
 		if player_rank == 1:
 			SaveManager.data["championships_won"] = int(SaveManager.data.get("championships_won", 0)) + 1
+			SaveManager.unlock_achievement("grand_prix_champ")
 		SaveManager.add_credits(bonus_credits)
 
 	return {
@@ -186,6 +232,10 @@ func start_multiplayer_race(config: Dictionary) -> void:
 	selected_track_id = str(config.get("track_id", "coastal_sunset"))
 	selected_laps = clampi(int(config.get("laps", 3)), 1, 5)
 	difficulty = clampi(int(config.get("difficulty", int(Difficulty.NORMAL))), 0, 2) as Difficulty
+	weather_mode = str(config.get("weather", "clear"))
+	mirror_mode = bool(config.get("mirror", false))
+	stock_cars_only = bool(config.get("stock_only", false))
+	mp_sub_mode = str(config.get("mp_mode", "race"))
 	_goto_scene("res://scenes/RaceScene.tscn")
 
 

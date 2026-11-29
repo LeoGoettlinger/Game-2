@@ -753,6 +753,71 @@ def build_props():
     sail.add_tri(p_top, p_bot2, p_bot1)
     export_glb([hull, stripe, sail], os.path.join(MODEL_DIR, "prop_sailboat.glb"))
 
+    # 12. Sakura Cherry Blossom Tree (Sakura Harbor)
+    trunk = MeshPart("SakuraTrunk", mat((0.32, 0.20, 0.16), metallic=0.0, roughness=0.88))
+    blossom_a = MeshPart("BlossomPink", mat((0.98, 0.48, 0.72), metallic=0.0, roughness=0.72))
+    blossom_b = MeshPart("BlossomLight", mat((1.0, 0.72, 0.85), metallic=0.0, roughness=0.68))
+    trunk.add_cylinder((0, 0, 0), (0.35, 3.6, 0.15), 0.42, 0.24, segs=7)
+    trunk.add_cylinder((0.2, 2.5, 0.1), (-1.4, 4.4, -0.7), 0.22, 0.11, segs=6)
+    trunk.add_cylinder((0.25, 2.8, 0.1), (1.6, 4.6, 0.8), 0.20, 0.10, segs=6)
+    for cx, cy, cz, r, part in [
+        (0.3, 5.4, 0.1, 2.2, blossom_a),
+        (-1.4, 4.8, -0.8, 1.7, blossom_b),
+        (1.6, 5.0, 0.8, 1.75, blossom_a),
+        (-0.5, 5.9, 1.0, 1.5, blossom_b),
+        (0.9, 4.5, -1.1, 1.45, blossom_b),
+    ]:
+        part.add_box((cx, cy, cz), (r * 1.55, r * 1.05, r * 1.45), rot_y=cx * 0.4)
+    export_glb([trunk, blossom_a, blossom_b], os.path.join(MODEL_DIR, "prop_sakura_tree.glb"))
+
+    # 13. Traditional Vermilion Torii Gate (Sakura Harbor)
+    torii_red = MeshPart("ToriiRed", mat((0.88, 0.14, 0.12), metallic=0.08, roughness=0.45))
+    torii_dark = MeshPart("ToriiCap", mat((0.12, 0.12, 0.16), metallic=0.1, roughness=0.5))
+    for sx in (-3.6, 3.6):
+        torii_dark.add_cylinder((sx, 0.0, 0.0), (sx, 0.9, 0.0), 0.62, 0.56, segs=8)
+        torii_red.add_cylinder((sx, 0.9, 0.0), (sx * 0.92, 8.6, 0.0), 0.46, 0.38, segs=8)
+    torii_red.add_box((0.0, 7.1, 0.0), (8.6, 0.55, 0.52))
+    torii_red.add_box((0.0, 8.75, 0.0), (10.6, 0.72, 0.78))
+    torii_dark.add_box((0.0, 9.25, 0.0), (11.2, 0.36, 0.92))
+    torii_dark.add_box((0.0, 7.9, 0.0), (0.85, 1.15, 0.42))
+    export_glb([torii_red, torii_dark], os.path.join(MODEL_DIR, "prop_torii_gate.glb"))
+
+    # 14. Coastal Harbor Lighthouse (Sakura Harbor)
+    lh_white = MeshPart("TowerWhite", mat((0.95, 0.96, 0.98), metallic=0.05, roughness=0.52))
+    lh_red = MeshPart("TowerRed", mat((0.88, 0.16, 0.22), metallic=0.1, roughness=0.45))
+    lh_glow = MeshPart("BeaconGlow", mat((1.0, 0.94, 0.65), emissive=(1.0, 0.88, 0.45), metallic=0.0, roughness=0.2))
+    lh_white.add_cylinder((0, 0, 0), (0, 14.0, 0), 2.5, 1.45, segs=10)
+    lh_red.add_cylinder((0, 4.5, 0), (0, 7.0, 0), 2.25, 2.02, segs=10)
+    lh_red.add_cylinder((0, 13.8, 0), (0, 14.6, 0), 1.95, 1.95, segs=10)
+    lh_glow.add_cylinder((0, 14.6, 0), (0, 16.6, 0), 1.28, 1.28, segs=10)
+    lh_red.add_cone((0, 16.6, 0), (0, 18.6, 0), 1.65, segs=10)
+    export_glb([lh_white, lh_red, lh_glow], os.path.join(MODEL_DIR, "prop_lighthouse.glb"))
+
+    # 15. Obsidian Basalt Volcano Spire with Molten Fissures (Volcano Caldera)
+    basalt = MeshPart("Basalt", mat((0.15, 0.13, 0.16), metallic=0.12, roughness=0.82))
+    magma = MeshPart("MagmaGlow", mat((1.0, 0.36, 0.05), emissive=(1.0, 0.34, 0.04), metallic=0.0, roughness=0.25))
+    basalt.add_cone((0, 0, 0), (0.6, 16.5, -0.4), 4.6, segs=6)
+    basalt.add_cone((-2.8, 0, 1.6), (-2.1, 10.2, 1.2), 2.9, segs=5)
+    basalt.add_cone((2.9, 0, -1.5), (3.4, 8.8, -1.1), 2.5, segs=5)
+    magma.add_box((0.2, 4.8, 1.6), (0.55, 7.8, 0.65), rot_z=0.14)
+    magma.add_box((-1.5, 3.2, -1.1), (0.48, 5.4, 0.55), rot_z=-0.18)
+    export_glb([basalt, magma], os.path.join(MODEL_DIR, "prop_volcano_spire.glb"))
+
+    # 16. Monumental Lava Caldera Track Arch (spans over road on Volcano Caldera)
+    arch_rock = MeshPart("LavaArchRock", mat((0.14, 0.12, 0.15), metallic=0.12, roughness=0.85))
+    arch_glow = MeshPart("LavaArchGlow", mat((1.0, 0.38, 0.06), emissive=(1.0, 0.35, 0.04), metallic=0.0, roughness=0.22))
+    # Left & right inclined basalt pillars spanning 25m across the road
+    arch_rock.add_box((-13.2, 5.5, 0.0), (3.4, 12.0, 3.4), rot_z=-0.18)
+    arch_rock.add_box((13.2, 5.5, 0.0), (3.4, 12.0, 3.4), rot_z=0.18)
+    arch_rock.add_box((-7.2, 12.4, 0.0), (11.5, 2.8, 3.1), rot_z=0.24)
+    arch_rock.add_box((7.2, 12.4, 0.0), (11.5, 2.8, 3.1), rot_z=-0.24)
+    arch_rock.add_box((0.0, 14.0, 0.0), (7.5, 2.9, 3.3))
+    # Glowing molten lava ribs along the inner span
+    arch_glow.add_box((-11.8, 5.8, 0.0), (0.65, 10.6, 1.4), rot_z=-0.18)
+    arch_glow.add_box((11.8, 5.8, 0.0), (0.65, 10.6, 1.4), rot_z=0.18)
+    arch_glow.add_box((0.0, 12.7, 0.0), (16.5, 0.65, 1.3))
+    export_glb([arch_rock, arch_glow], os.path.join(MODEL_DIR, "prop_lava_arch.glb"))
+
 
 def main():
     build_all_cars()

@@ -38,6 +38,19 @@ var _net_send_timer: float = 0.0
 var _net_ai_timer: float = 0.0
 var _mp_signals_bound: bool = false
 
+# v3.0 Modes: Elimination / Drift Attack / Slow-Mo Finish / Spectator
+var is_elimination: bool = false
+var is_drift_attack: bool = false
+var elimination_timer: float = 18.0
+var _elim_last_beep: int = 6
+var drift_attack_timer: float = 90.0
+var _finish_slowmo_timer: float = 0.0
+var _spectate_idx: int = 0
+
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -57,6 +70,8 @@ func setup_race(
 	mode: int,
 	difficulty: int
 ) -> void:
+	Engine.time_scale = 1.0
+	_finish_slowmo_timer = 0.0
 	get_tree().paused = false
 	for c in racers_root.get_children():
 		c.queue_free()
@@ -67,11 +82,21 @@ func setup_race(
 
 	track_data = DataManager.get_track(track_id)
 	total_laps = maxi(1, laps)
-	spline = track_builder.build_track(track_data)
+	var weather_mode: String = GameState.weather_mode
+	var mirror_mode: bool = GameState.mirror_mode
+	spline = track_builder.build_track(track_data, weather_mode, mirror_mode)
 
 	var is_night := bool(track_data.get("environment", {}).get("is_night", false))
 	var is_trial := (mode == GameState.RaceMode.TIME_TRIAL)
+	is_drift_attack = (mode == GameState.RaceMode.DRIFT_ATTACK)
 	is_multiplayer = (mode == GameState.RaceMode.MULTIPLAYER) and NetworkManager.is_multiplayer_active()
+	is_elimination = (mode == GameState.RaceMode.ELIMINATION) or (is_multiplayer and GameState.mp_sub_mode == "elimination")
+	if is_elimination or is_drift_attack:
+		total_laps = 99
+	var ignore_upgrades: bool = is_multiplayer and GameState.stock_cars_only
+	elimination_timer = 18.0
+	_elim_last_beep = 6
+	drift_attack_timer = 90.0
 
 	# Build Starting Grid (Multiplayer synced grid, Solo pack P4, or Time Trial P1)
 	var grid_entries: Array[Dictionary] = []
@@ -94,7 +119,7 @@ func setup_race(
 				"is_human": is_human,
 				"ai_cfg": e.get("ai_cfg", {}),
 			})
-	elif is_trial:
+	elif is_trial or is_drift_attack:
 		grid_entries.append({
 			"id": "player",
 			"name": SaveManager.get_player_name(),
@@ -149,11 +174,13 @@ func setup_race(
 			is_night,
 			self,
 			bool(entry.get("is_remote", false)),
-			bool(entry.get("is_human", false))
+			bool(entry.get("is_human", false)),
+			weather_mode,
+			ignore_upgrades
 		)
 		var back_dist := 11.0 + float(slot) * 7.2
 		var start_s := fposmod(spline.total_length - back_dist, spline.total_length)
-		var lat := (-2.8 if (slot % 2 == 0) else 2.8) if not is_trial else 0.0
+		var lat := (-2.8 if (slot % 2 == 0) else 2.8) if not (is_trial or is_drift_attack) else 0.0
 		ctrl.place_on_grid(spline, start_s, lat)
 		racers.append(ctrl)
 		racer_by_id[ctrl.racer_id] = ctrl
@@ -176,6 +203,8 @@ func setup_race(
 		ghost_visuals.setup(g_car, 0, true, false)
 		ghost_visuals.global_transform = ghost_recorder.sample_playback_transform(0.0)
 
+	chase_camera.cinematic_finish = false
+	chase_camera.spectating_mode = false
 	chase_camera.set_target(player_car)
 
 	# Initialize HUD & Overlays
@@ -218,6 +247,12 @@ func _bind_mp_signals() -> void:
 	NetworkManager.remote_telemetry_received.connect(_on_mp_remote_telemetry)
 	NetworkManager.ai_telemetry_received.connect(_on_mp_ai_telemetry)
 	NetworkManager.session_disconnected.connect(_on_mp_disconnected)
+	NetworkManager.peer_eliminated_received.connect(_on_mp_peer_eliminated)
+
+
+func _on_mp_peer_eliminated(racer_id: String) -> void:
+	if racer_by_id.has(racer_id):
+		_apply_elimination(racer_by_id[racer_id])
 
 
 func _on_mp_countdown_go() -> void:
@@ -253,6 +288,35 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") and race_phase != 2:
 		toggle_pause()
 		get_viewport().set_input_as_handled()
+		return
+
+	# Multiplayer Quick Emotes (Keys 1-4) & Spectator Target Cycling (C)
+	if event is InputEventKey and event.pressed and not event.echo:
+		var kc: int = event.keycode
+		if is_multiplayer and race_phase >= 0:
+			if kc == KEY_1:
+				NetworkManager.send_chat_message(Localization.t("mp_emote_1"), true)
+			elif kc == KEY_2:
+				NetworkManager.send_chat_message(Localization.t("mp_emote_2"), true)
+			elif kc == KEY_3:
+				NetworkManager.send_chat_message(Localization.t("mp_emote_3"), true)
+			elif kc == KEY_4:
+				NetworkManager.send_chat_message(Localization.t("mp_emote_4"), true)
+		if (player_car != null and (player_car.eliminated or (is_multiplayer and player_car.finished))) and kc == KEY_C:
+			cycle_spectate_target()
+
+
+func cycle_spectate_target() -> void:
+	var candidates: Array[CarController] = []
+	for c in racers:
+		if not c.eliminated and not c.finished:
+			candidates.append(c)
+	if candidates.is_empty():
+		candidates = racers.duplicate()
+	if candidates.is_empty():
+		return
+	_spectate_idx = (_spectate_idx + 1) % candidates.size()
+	chase_camera.set_spectate_target(candidates[_spectate_idx])
 
 
 func toggle_pause() -> void:
@@ -289,6 +353,17 @@ func _physics_process(dt: float) -> void:
 	if player_car == null or spline == null:
 		return
 
+	# Keep dynamic weather particles anchored around camera
+	if track_builder != null and chase_camera != null:
+		track_builder.update_weather_anchor(chase_camera.global_position)
+
+	# Finish-line heroic slow-motion decay (real time)
+	if _finish_slowmo_timer > 0.0:
+		var real_dt: float = dt / maxf(0.1, Engine.time_scale)
+		_finish_slowmo_timer -= real_dt
+		if _finish_slowmo_timer <= 0.0:
+			Engine.time_scale = 1.0
+
 	# Countdown Phase (3 -> 2 -> 1 -> GO!)
 	if race_phase == 0:
 		countdown_timer -= dt
@@ -319,12 +394,51 @@ func _physics_process(dt: float) -> void:
 				EventBus.perfect_launch_triggered.emit()
 				EventBus.hud_banner_requested.emit(Localization.t("hud_perfect_launch"), Color("#ffbe0b"), 1.9)
 				AudioManager.play_sfx("drift_boost", -1.0, 1.25)
+				SaveManager.unlock_achievement("perfect_launch")
 
 	var can_drive := (race_phase >= 1)
 	if race_phase == 1:
 		race_elapsed += dt
 		if _overtake_cooldown > 0.0:
 			_overtake_cooldown -= dt
+
+		# Drift Attack 90-second timer
+		if is_drift_attack:
+			drift_attack_timer = maxf(0.0, drift_attack_timer - dt)
+			if drift_attack_timer <= 0.0:
+				player_car.finished = true
+				player_car.finish_time = race_elapsed
+				_finish_race()
+
+		# Elimination / Knockout countdown & last-place elimination
+		if is_elimination and (not is_multiplayer or NetworkManager.is_host()):
+			var active_racers: Array[CarController] = []
+			for c in racers:
+				if not c.eliminated:
+					active_racers.append(c)
+			if active_racers.size() <= 1:
+				if not active_racers.is_empty():
+					active_racers[0].finished = true
+					active_racers[0].finish_time = race_elapsed
+				_finish_race()
+			else:
+				elimination_timer -= dt
+				var last_racer: CarController = active_racers[0]
+				for c in active_racers:
+					if c.race_position > last_racer.race_position:
+						last_racer = c
+				if elimination_timer <= 5.0 and elimination_timer > 0.0:
+					var sec_i: int = int(ceil(elimination_timer))
+					EventBus.elimination_countdown.emit(elimination_timer, last_racer.display_name)
+					if sec_i < _elim_last_beep:
+						_elim_last_beep = sec_i
+						AudioManager.play_sfx("countdown_beep", -5.0, 1.25)
+				if elimination_timer <= 0.0:
+					elimination_timer = 18.0
+					_elim_last_beep = 6
+					if is_multiplayer:
+						NetworkManager.host_broadcast_eliminated(last_racer.racer_id)
+					_apply_elimination(last_racer)
 
 	var player_prog := player_car.get_total_progress(spline.total_length)
 
@@ -420,9 +534,41 @@ func _handle_lap_completed(car: CarController, lap_info: Dictionary) -> void:
 				EventBus.hud_banner_requested.emit(Localization.t("hud_final_lap"), Color("#ffbe0b"), 2.4)
 
 
+func _apply_elimination(victim: CarController) -> void:
+	if victim == null or victim.eliminated:
+		return
+	victim.eliminated = true
+	victim.finish_time = race_elapsed
+	EventBus.racer_eliminated.emit(victim.racer_id, victim.display_name)
+	EventBus.hud_banner_requested.emit(Localization.t("hud_eliminated_banner") % victim.display_name, Color("#ff3b5c"), 2.4)
+	AudioManager.play_sfx("collision", -4.0, 0.72)
+
+	var remaining: Array[CarController] = []
+	for c in racers:
+		if not c.eliminated:
+			remaining.append(c)
+
+	if victim.is_player:
+		if is_multiplayer and remaining.size() > 1:
+			# Spectate remaining friends live!
+			chase_camera.set_spectate_target(remaining[0])
+		else:
+			_finish_race()
+	elif remaining.size() <= 1:
+		if not remaining.is_empty():
+			remaining[0].finished = true
+			remaining[0].finish_time = race_elapsed
+		EventBus.hud_banner_requested.emit(Localization.t("hud_last_standing"), Color("#ffbe0b"), 2.6)
+		_finish_race()
+
+
 func _update_standings() -> void:
 	var sorted: Array[CarController] = racers.duplicate()
 	sorted.sort_custom(func(a: CarController, b: CarController) -> bool:
+		if a.eliminated != b.eliminated:
+			return not a.eliminated
+		if a.eliminated and b.eliminated:
+			return a.finish_time > b.finish_time
 		if a.finished and b.finished:
 			return a.finish_time < b.finish_time
 		if a.finished != b.finished:
@@ -440,6 +586,17 @@ func _finish_race() -> void:
 	_update_standings()
 	AudioManager.play_sfx("finish_fanfare", -1.5, 1.0)
 	GameState.change_state(GameState.State.RESULTS)
+
+	# Heroic Finish-Line Slow-Mo + Confetti + Cinematic Orbit Camera (offline / victory!)
+	if not is_multiplayer and not player_car.eliminated:
+		Engine.time_scale = 0.38
+		_finish_slowmo_timer = 1.65
+		if chase_camera != null:
+			chase_camera.start_cinematic_finish()
+		if player_car.race_position <= 3 and player_car.visuals != null:
+			player_car.visuals.trigger_victory_confetti()
+	elif is_multiplayer and player_car.race_position == 1 and player_car.visuals != null:
+		player_car.visuals.trigger_victory_confetti()
 
 	var track_id := str(track_data.get("id", "coastal_sunset"))
 	var medals_cfg: Dictionary = track_data.get("medals", {"gold": 32.0, "silver": 38.0, "bronze": 46.0})
@@ -492,7 +649,23 @@ func _finish_race() -> void:
 			diff_mult = 1.35
 
 	var race_credits := 0
-	if GameState.race_mode == GameState.RaceMode.TIME_TRIAL:
+	if is_drift_attack:
+		var d_score: int = maxi(player_car.drift_attack_score, player_car.physics.total_drift_points)
+		if d_score >= 6000:
+			medal = "gold"
+			race_credits = 340
+			SaveManager.unlock_achievement("drift_attack_gold")
+		elif d_score >= 3500:
+			medal = "silver"
+			race_credits = 210
+		elif d_score >= 1500:
+			medal = "bronze"
+			race_credits = 120
+		else:
+			medal = "none"
+			race_credits = 65
+		SaveManager.record_drift_attack_score(track_id, d_score, medal)
+	elif GameState.race_mode == GameState.RaceMode.TIME_TRIAL:
 		match medal:
 			"gold":
 				race_credits = 260
@@ -511,6 +684,20 @@ func _finish_race() -> void:
 	SaveManager.data["total_drift_score"] = int(SaveManager.data.get("total_drift_score", 0)) + player_car.physics.total_drift_points
 	SaveManager.add_credits(race_credits + drift_bonus)
 
+	# Evaluate v3.0 Achievements & grant instant credit bonuses!
+	if player_pos == 1 and not is_drift_attack and GameState.race_mode != GameState.RaceMode.TIME_TRIAL:
+		SaveManager.unlock_achievement("first_win")
+		if GameState.weather_mode == "rain":
+			SaveManager.unlock_achievement("rain_master")
+		if GameState.mirror_mode:
+			SaveManager.unlock_achievement("mirror_master")
+		if is_elimination and not player_car.eliminated:
+			SaveManager.unlock_achievement("knockout_survivor")
+	if player_car.physics.total_drift_points >= 5000 or player_car.drift_attack_score >= 5000:
+		SaveManager.unlock_achievement("drift_king")
+	if is_multiplayer:
+		SaveManager.unlock_achievement("online_racer")
+
 	var champ_info := {}
 	if GameState.race_mode == GameState.RaceMode.CHAMPIONSHIP:
 		champ_info = GameState.record_championship_round_results(ordered_names)
@@ -521,12 +708,14 @@ func _finish_race() -> void:
 		"player_position": player_pos,
 		"player_time": player_car.finish_time,
 		"player_best_lap": best_l,
-		"drift_points": player_car.physics.total_drift_points,
+		"drift_points": maxi(player_car.drift_attack_score, player_car.physics.total_drift_points),
 		"medal": medal,
 		"race_credits": race_credits,
 		"drift_bonus": drift_bonus,
 		"rows": rows,
 		"championship": champ_info,
+		"is_drift_attack": is_drift_attack,
+		"is_elimination": is_elimination,
 	}
 
 	EventBus.race_finished.emit(results)

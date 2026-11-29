@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="${1:-2.0.0}"
+VERSION="${1:-3.0.0}"
 BINARY="${2:-builds/linux/RacingLegends.x86_64}"
 OUT_DIR="${3:-dist}"
 APPIMAGETOOL="${4:-/tmp/appimagetool}"

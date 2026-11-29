@@ -6,25 +6,25 @@ Every single 3D model, texture, icon, sound effect, and synthwave racing music t
 
 ---
 
-## Features
+## Features (v3.0.0 Mega-Update)
 
-- **4 Iconic 3D Circuits** with elevation changes, banked corners, automatic sharp-turn chevron signage, and glowing boost pads:
-  1. **Coastal Sunset** — Golden-hour Amalfi/Pacific coastal highway with palm trees, ocean sailboats & flowing sweepers
+- **6 Iconic 3D Circuits** (all playable in **Normal** and **Mirror ⇄** layouts!) with elevation changes, banked corners, automatic sharp-turn chevron signage, and glowing boost pads:
+  1. **Coastal Sunset** — Golden-hour coastal highway with palm trees, ocean sailboats & flowing sweepers
   2. **Alpine Pass** — Bavarian mountain circuit with dramatic elevation climbs, snow-dusted pines, chalets & hairpins
-  3. **Canyon Rush** — Red rock desert speedway with high-speed banked drift bowls & mesas
-  4. **Neon Metro** — Midnight cyberpunk expressway with glowing neon arches, skyscrapers & tight chicanes
-- **5 Handcrafted 3D Vehicles** (`SOLARIS GT`, `KAZE DRIFTER`, `TITAN V8`, `AERO VECTOR`, `APEX PROTOTYPE`) with contact drop shadows, night neon underglow, gear-shift exhaust backfire flames, rotating/steering 3D wheels, suspension body roll & pitch, floating 3D driver nameplates, brake lights, drift smoke, tiered sparks, and 5 selectable paint liveries + interactive **Rev Engine** sound/flame test in the **3D Showroom Garage**.
-- **3-Tier Drift-to-Boost, Perfect Launch Start-Line Boost, Live 4-Sector Split Timers, Overtake Callouts, Nitro Afterburner & Slipstream Drafting** running on a crisp 60Hz arcade-sim physics core.
-- **Online Multiplayer (Zero Port-Forwarding via Cloudflare Quick Tunnels + 4-Digit Host PIN)**:
-  - **Hosten**: Click **Hosten / Host** — Racing Legends starts a local WebSocket server and automatically opens a Cloudflare Quick Tunnel (`cloudflared`) in the background, displaying **only the clean middle room slug** (e.g. `myapp123`, copyable with 1 click).
-  - **Connecten**: Friends enter **only that short slug** (if someone pastes `https://myapp123.trycloudflare.com`, the game automatically strips `https://` and `.trycloudflare.com` and connects securely over WSS); the joining player immediately sees a **4-digit verification code** on screen.
-  - **Bestätigung beim Host**: The Host receives an instant join-request prompt, types the joining player's 4-digit code — **verified & connected immediately!** Supports up to 6 racers (online friends + optional AI grid fill), live ping display, car/livery selection, and synchronized start-line countdowns.
-  - All desktop installers (`.dmg`, `.flatpak`, `.deb`, `.AppImage`, `.msi`) bundle official `cloudflared` out of the box (and portable `.exe` auto-downloads it on first Host click).
-- **4 Game Modes**:
-  - **Grand Prix Championship** (4-round points cup with 5 competitive AI rivals & trophies)
-  - **Online Multiplayer** (Host & Join via Cloudflare Quick Tunnels + 4-digit PIN approval)
-  - **Single Race** (custom track, car, laps, Easy / Normal / Pro AI)
-  - **Time Trial** (solo hotlapping with Gold / Silver / Bronze medals & translucent **Ghost Car** replay!)
+  3. **Sakura Harbor** *(NEW)* — Spring Japanese waterfront framed by cherry blossom trees, floating pink sakura petals, crimson Torii gates & a coastal lighthouse
+  4. **Canyon Rush** — Red rock desert speedway with high-speed banked drift bowls & mesas
+  5. **Neon Metro** — Midnight cyberpunk expressway with glowing neon arches, skyscrapers & tight chicanes
+  6. **Volcano Caldera** *(NEW)* — Dramatic obsidian volcanic rim overlooking a pulsing molten lava lake, glowing obsidian arches & rising volcanic embers
+- **5 Handcrafted 3D Vehicles + 4×3 Garage Performance Tuning**: `SOLARIS GT`, `KAZE DRIFTER`, `TITAN V8`, `AERO VECTOR`, `APEX PROTOTYPE` — upgrade **Engine, Turbo, Handling & Drift Kit** up to Level 3 in the 3D Showroom Garage (with live stat bar updates, paint liveries & interactive **Rev Engine** flame test).
+- **Dynamic Weather System**: Race in **Clear**, **Rain** (wet glossy asphalt, rain streaks, tire mist spray & slicker wet grip), **Snow** (frosty surface & snowfall), or **Fog** on any circuit.
+- **6 Game Modes**:
+  - **Grand Prix Championship** (6-round points cup across all 6 circuits!)
+  - **Online Multiplayer** (Zero Port-Forwarding via Cloudflare Quick Tunnels + 4-Digit Host PIN, now with **Race & Elimination**, **Weather & Mirror sync**, **Fair Stock Cars** toggle, **Lobby & In-Race Chat / Quick Emotes (`1`–`4`)**, and **Live Spectator Camera (`C`)**)
+  - **Single Race** (custom circuit, car, laps, weather, mirror, Easy / Normal / Pro AI)
+  - **Elimination / Knockout** (last-place car eliminated every 18 seconds until 1 Legend remains!)
+  - **Drift Attack** (90-second solo sideways combo challenge with `×1`–`×5` multipliers & Gold/Silver/Bronze medals!)
+  - **Time Trial** (solo hotlapping with medals & translucent **Ghost Car** replay)
+- **Pro-Motorsport HUD, Juice & 10 Achievements**: F1-style live standings tower, rear rival proximity warning arrows, finish-line slow-motion + victory confetti + cinematic orbit camera, live 4-sector splits, and **10 unlockable Achievements** with Credit rewards & toast popups.
 - **Accessibility & Localization**: Live **English & Deutsch** UI switching, `km/h` & `mph` toggle, Colorblind HUD palettes, click-to-rebind keyboard controls, and full out-of-the-box **Gamepad/Controller** support.
 
 ---

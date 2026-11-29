@@ -5,6 +5,8 @@ extends Control
 
 var _home_panel: Control
 var _setup_panel: Control
+var _achievements_panel: Control
+var _achievements_vbox: VBoxContainer
 var _settings_menu: SettingsMenu
 
 var _setup_mode: int = GameState.RaceMode.SINGLE_RACE
@@ -12,6 +14,8 @@ var _chosen_track: String = "coastal_sunset"
 var _chosen_car: String = "solaris_gt"
 var _chosen_laps: int = 3
 var _chosen_diff: int = GameState.Difficulty.NORMAL
+var _chosen_weather: String = "clear"
+var _chosen_mirror: bool = false
 
 var _credits_lbl: Label
 var _title_sub_lbl: Label
@@ -27,6 +31,8 @@ func _ready() -> void:
 	_chosen_car = SaveManager.get_selected_car()
 	_chosen_laps = GameState.selected_laps
 	_chosen_diff = GameState.difficulty
+	_chosen_weather = GameState.weather_mode
+	_chosen_mirror = GameState.mirror_mode
 
 	_build_ui()
 	AudioManager.play_music("res://assets/audio/music/music_menu.wav")
@@ -80,46 +86,49 @@ func _build_ui() -> void:
 
 	# HOME PANEL (Left-aligned Motorsport Menu)
 	_home_panel = PanelContainer.new()
-	_home_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.05, 0.07, 0.13, 0.86), UITheme.COL_ACCENT, 16, 2, 30, 24))
+	_home_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.05, 0.07, 0.13, 0.86), UITheme.COL_ACCENT, 16, 2, 28, 18))
 	_home_panel.set_anchors_preset(PRESET_CENTER_LEFT)
-	_home_panel.offset_left = 48
-	_home_panel.offset_right = 478
-	_home_panel.offset_top = -310
-	_home_panel.offset_bottom = 310
+	_home_panel.offset_left = 44
+	_home_panel.offset_right = 474
+	_home_panel.offset_top = -332
+	_home_panel.offset_bottom = 332
 	add_child(_home_panel)
 
 	var home_vb := VBoxContainer.new()
-	home_vb.add_theme_constant_override("separation", 10)
+	home_vb.add_theme_constant_override("separation", 7)
 	_home_panel.add_child(home_vb)
 
 	var title_lbl := Label.new()
 	title_lbl.text = "RACING LEGENDS"
-	title_lbl.add_theme_font_size_override("font_size", 38)
+	title_lbl.add_theme_font_size_override("font_size", 36)
 	title_lbl.add_theme_color_override("font_color", Color.WHITE)
 	home_vb.add_child(title_lbl)
 
 	_title_sub_lbl = Label.new()
-	_title_sub_lbl.add_theme_font_size_override("font_size", 14)
+	_title_sub_lbl.add_theme_font_size_override("font_size", 13)
 	_title_sub_lbl.add_theme_color_override("font_color", UITheme.COL_CYAN)
 	home_vb.add_child(_title_sub_lbl)
 
 	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0, 8)
+	spacer.custom_minimum_size = Vector2(0, 4)
 	home_vb.add_child(spacer)
 
 	var menu_defs := [
 		["champ", "menu_championship", true, UITheme.COL_ACCENT],
 		["multi", "menu_multiplayer", true, UITheme.COL_CYAN],
 		["single", "menu_single_race", false, UITheme.COL_CYAN],
+		["elim", "menu_elimination", false, Color("#f43f5e")],
+		["drift", "menu_drift_attack", false, Color("#a855f7")],
 		["trial", "menu_time_trial", false, UITheme.COL_CYAN],
 		["garage", "menu_garage", false, UITheme.COL_GOLD],
+		["ach", "menu_achievements", false, UITheme.COL_GOLD],
 		["settings", "menu_settings", false, UITheme.COL_BORDER],
 		["quit", "menu_quit", false, UITheme.COL_BORDER],
 	]
 	for item in menu_defs:
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(0, 46)
-		btn.add_theme_font_size_override("font_size", 18)
+		btn.custom_minimum_size = Vector2(0, 38)
+		btn.add_theme_font_size_override("font_size", 16)
 		UITheme.style_button(btn, bool(item[2]), item[3] as Color)
 		home_vb.add_child(btn)
 		_home_buttons[str(item[0])] = [btn, str(item[1])]
@@ -127,8 +136,11 @@ func _build_ui() -> void:
 	(_home_buttons["champ"][0] as Button).pressed.connect(func(): _open_setup(GameState.RaceMode.CHAMPIONSHIP))
 	(_home_buttons["multi"][0] as Button).pressed.connect(func(): GameState.goto_multiplayer())
 	(_home_buttons["single"][0] as Button).pressed.connect(func(): _open_setup(GameState.RaceMode.SINGLE_RACE))
+	(_home_buttons["elim"][0] as Button).pressed.connect(func(): _open_setup(GameState.RaceMode.ELIMINATION))
+	(_home_buttons["drift"][0] as Button).pressed.connect(func(): _open_setup(GameState.RaceMode.DRIFT_ATTACK))
 	(_home_buttons["trial"][0] as Button).pressed.connect(func(): _open_setup(GameState.RaceMode.TIME_TRIAL))
 	(_home_buttons["garage"][0] as Button).pressed.connect(func(): GameState.goto_garage())
+	(_home_buttons["ach"][0] as Button).pressed.connect(_open_achievements)
 	(_home_buttons["settings"][0] as Button).pressed.connect(func(): _settings_menu.visible = true)
 	(_home_buttons["quit"][0] as Button).pressed.connect(func(): get_tree().quit())
 
@@ -153,6 +165,27 @@ func _build_ui() -> void:
 	_setup_vbox.add_theme_constant_override("separation", 14)
 	scroll.add_child(_setup_vbox)
 
+	# ACHIEVEMENTS PANEL (Hidden initially)
+	_achievements_panel = PanelContainer.new()
+	_achievements_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.05, 0.07, 0.13, 0.95), UITheme.COL_GOLD, 16, 2, 26, 22))
+	_achievements_panel.set_anchors_preset(PRESET_FULL_RECT)
+	_achievements_panel.offset_left = 120
+	_achievements_panel.offset_right = -120
+	_achievements_panel.offset_top = 80
+	_achievements_panel.offset_bottom = -50
+	_achievements_panel.visible = false
+	add_child(_achievements_panel)
+
+	var ach_scroll := ScrollContainer.new()
+	ach_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ach_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_achievements_panel.add_child(ach_scroll)
+
+	_achievements_vbox = VBoxContainer.new()
+	_achievements_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_achievements_vbox.add_theme_constant_override("separation", 10)
+	ach_scroll.add_child(_achievements_vbox)
+
 	# SETTINGS MODAL
 	_settings_menu = SettingsMenu.new()
 	_settings_menu.visible = false
@@ -166,11 +199,14 @@ func _refresh_career_bar() -> void:
 		return
 	var cr := SaveManager.get_credits()
 	var tr := int(SaveManager.data.get("championships_won", 0))
-	_credits_lbl.text = "%s: %d CR   •   %s: %d" % [
+	var ach_n: int = SaveManager.get_unlocked_achievement_count()
+	_credits_lbl.text = "%s: %d CR   •   %s: %d   •   🏆 %d/%d" % [
 		Localization.t("credits_label"),
 		cr,
 		Localization.t("trophies_label"),
 		tr,
+		ach_n,
+		DataManager.ACHIEVEMENTS.size(),
 	]
 
 
@@ -195,8 +231,79 @@ func _open_setup(mode: int) -> void:
 
 func _close_setup() -> void:
 	_setup_panel.visible = false
+	if _achievements_panel != null:
+		_achievements_panel.visible = false
 	_home_panel.visible = true
 	GameState.change_state(GameState.State.MAIN_MENU)
+
+
+func _open_achievements() -> void:
+	_home_panel.visible = false
+	_setup_panel.visible = false
+	_achievements_panel.visible = true
+	_rebuild_achievements_panel()
+
+
+func _rebuild_achievements_panel() -> void:
+	for c in _achievements_vbox.get_children():
+		c.queue_free()
+	var hdr := HBoxContainer.new()
+	_achievements_vbox.add_child(hdr)
+	var tl := Label.new()
+	tl.text = "🏆  %s  (%d / %d)" % [Localization.t("menu_achievements"), SaveManager.get_unlocked_achievement_count(), DataManager.ACHIEVEMENTS.size()]
+	tl.add_theme_font_size_override("font_size", 26)
+	tl.add_theme_color_override("font_color", UITheme.COL_GOLD)
+	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr.add_child(tl)
+	var bbtn := Button.new()
+	bbtn.text = Localization.t("btn_back")
+	UITheme.style_button(bbtn, false, UITheme.COL_BORDER)
+	bbtn.pressed.connect(_close_setup)
+	hdr.add_child(bbtn)
+
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 10)
+	_achievements_vbox.add_child(grid)
+
+	for ach in DataManager.ACHIEVEMENTS:
+		var aid: String = str(ach["id"])
+		var unlocked: bool = SaveManager.is_achievement_unlocked(aid)
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.add_theme_stylebox_override("panel", UITheme.make_panel_style(
+			Color(0.09, 0.11, 0.16, 0.92) if unlocked else Color(0.05, 0.06, 0.10, 0.80),
+			UITheme.COL_GOLD if unlocked else UITheme.COL_BORDER,
+			10, 2 if unlocked else 1, 14, 10
+		))
+		grid.add_child(card)
+		var vb := VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 3)
+		card.add_child(vb)
+
+		var row1 := HBoxContainer.new()
+		vb.add_child(row1)
+		var name_l := Label.new()
+		name_l.text = ("✓  " if unlocked else "🔒 ") + Localization.t(str(ach["title_key"]))
+		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_l.add_theme_font_size_override("font_size", 16)
+		name_l.add_theme_color_override("font_color", UITheme.COL_GOLD if unlocked else UITheme.COL_TEXT_DIM)
+		row1.add_child(name_l)
+
+		var rew_l := Label.new()
+		rew_l.text = "+%d CR" % int(ach["reward"])
+		rew_l.add_theme_font_size_override("font_size", 14)
+		rew_l.add_theme_color_override("font_color", UITheme.COL_GREEN if unlocked else UITheme.COL_CYAN)
+		row1.add_child(rew_l)
+
+		var desc_l := Label.new()
+		desc_l.text = Localization.t(str(ach["desc_key"]))
+		desc_l.autowrap_mode = TextServer.AUTOWRAP_WORD
+		desc_l.add_theme_font_size_override("font_size", 13)
+		desc_l.add_theme_color_override("font_color", UITheme.COL_TEXT if unlocked else UITheme.COL_TEXT_DIM)
+		vb.add_child(desc_l)
 
 
 func _rebuild_setup_panel() -> void:
@@ -212,6 +319,10 @@ func _rebuild_setup_panel() -> void:
 		mode_title_key = "setup_title_trial"
 	elif _setup_mode == GameState.RaceMode.CHAMPIONSHIP:
 		mode_title_key = "setup_title_champ"
+	elif _setup_mode == GameState.RaceMode.ELIMINATION:
+		mode_title_key = "setup_title_elimination"
+	elif _setup_mode == GameState.RaceMode.DRIFT_ATTACK:
+		mode_title_key = "setup_title_drift"
 
 	var title := Label.new()
 	title.text = Localization.t(mode_title_key)
@@ -234,7 +345,7 @@ func _rebuild_setup_panel() -> void:
 	_setup_vbox.add_child(t_lbl)
 
 	var track_grid := GridContainer.new()
-	track_grid.columns = 4
+	track_grid.columns = 3
 	track_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	track_grid.add_theme_constant_override("h_separation", 12)
 	track_grid.add_theme_constant_override("v_separation", 12)
@@ -332,7 +443,7 @@ func _rebuild_setup_panel() -> void:
 	opt_row.add_theme_constant_override("separation", 24)
 	_setup_vbox.add_child(opt_row)
 
-	if _setup_mode != GameState.RaceMode.TIME_TRIAL:
+	if _setup_mode != GameState.RaceMode.TIME_TRIAL and _setup_mode != GameState.RaceMode.DRIFT_ATTACK:
 		var dl := Label.new()
 		dl.text = Localization.t("setup_difficulty") + ":"
 		dl.add_theme_color_override("font_color", UITheme.COL_TEXT)
@@ -370,6 +481,36 @@ func _rebuild_setup_panel() -> void:
 			)
 			opt_row.add_child(lb)
 
+	# v3.0 Weather & Mirror Mode Selector Row
+	var env_row := HBoxContainer.new()
+	env_row.add_theme_constant_override("separation", 14)
+	_setup_vbox.add_child(env_row)
+
+	var wl := Label.new()
+	wl.text = Localization.t("setup_weather") + ":"
+	wl.add_theme_color_override("font_color", UITheme.COL_CYAN)
+	env_row.add_child(wl)
+
+	for wm in GameState.WEATHER_MODES:
+		var wb := Button.new()
+		wb.text = Localization.t("weather_" + wm)
+		UITheme.style_button(wb, _chosen_weather == wm, UITheme.COL_CYAN if _chosen_weather == wm else UITheme.COL_BORDER)
+		var cap_w: String = wm
+		wb.pressed.connect(func():
+			_chosen_weather = cap_w
+			_rebuild_setup_panel()
+		)
+		env_row.add_child(wb)
+
+	var mir_btn := Button.new()
+	mir_btn.text = Localization.t("setup_mirror_on") if _chosen_mirror else Localization.t("setup_mirror_off")
+	UITheme.style_button(mir_btn, _chosen_mirror, UITheme.COL_GOLD if _chosen_mirror else UITheme.COL_BORDER)
+	mir_btn.pressed.connect(func():
+		_chosen_mirror = not _chosen_mirror
+		_rebuild_setup_panel()
+	)
+	env_row.add_child(mir_btn)
+
 	# Big Launch Race CTA Button
 	var cta_row := HBoxContainer.new()
 	cta_row.alignment = BoxContainer.ALIGNMENT_END
@@ -395,8 +536,12 @@ func _rebuild_setup_panel() -> void:
 func _launch_race() -> void:
 	match _setup_mode:
 		GameState.RaceMode.CHAMPIONSHIP:
-			GameState.start_championship(_chosen_car, _chosen_diff as GameState.Difficulty)
+			GameState.start_championship(_chosen_car, _chosen_diff as GameState.Difficulty, _chosen_weather, _chosen_mirror)
 		GameState.RaceMode.TIME_TRIAL:
-			GameState.start_time_trial(_chosen_track, _chosen_car)
+			GameState.start_time_trial(_chosen_track, _chosen_car, _chosen_weather, _chosen_mirror)
+		GameState.RaceMode.ELIMINATION:
+			GameState.start_elimination(_chosen_track, _chosen_car, _chosen_diff as GameState.Difficulty, _chosen_weather, _chosen_mirror)
+		GameState.RaceMode.DRIFT_ATTACK:
+			GameState.start_drift_attack(_chosen_track, _chosen_car, _chosen_weather, _chosen_mirror)
 		_:
-			GameState.start_single_race(_chosen_track, _chosen_car, _chosen_laps, _chosen_diff as GameState.Difficulty)
+			GameState.start_single_race(_chosen_track, _chosen_car, _chosen_laps, _chosen_diff as GameState.Difficulty, _chosen_weather, _chosen_mirror)

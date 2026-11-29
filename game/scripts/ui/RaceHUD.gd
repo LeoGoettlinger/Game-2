@@ -21,11 +21,26 @@ var _hint_label: Label
 var _tacho: TachometerControl
 var _minimap: MinimapControl
 
+# v3.0 Motorsport HUD Elements
+var _tower_panel: PanelContainer
+var _tower_vbox: VBoxContainer
+var _mode_pill: PanelContainer
+var _mode_pill_label: Label
+var _spectate_label: Label
+var _ach_panel: PanelContainer
+var _ach_title: Label
+var _ach_sub: Label
+var _ach_timer: float = 0.0
+var _chat_vbox: VBoxContainer
+var _chat_lines: Array[Dictionary] = []
+var _rear_warnings: Array[Dictionary] = []
+
 var _banner_timer: float = 0.0
 var _split_timer: float = 0.0
 var _countdown_fade: float = 0.0
 var _boost_visual: float = 0.0
 var _hint_fade: float = 8.0
+var _tower_refresh_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -42,6 +57,9 @@ func _ready() -> void:
 	EventBus.sector_split_updated.connect(_on_sector_split)
 	EventBus.camera_mode_changed.connect(_on_camera_changed)
 	EventBus.settings_changed.connect(_apply_visibility_settings)
+	EventBus.achievement_unlocked.connect(_on_achievement_unlocked)
+	EventBus.chat_message_received.connect(_on_chat_message)
+	EventBus.spectate_target_changed.connect(_on_spectate_changed)
 
 
 func bind_race(rm: RaceManager) -> void:
@@ -58,8 +76,17 @@ func bind_race(rm: RaceManager) -> void:
 	_countdown_label.visible = false
 
 	var track_name_key := str(rm.track_data.get("name_key", "track_coastal_name"))
-	_track_label.text = Localization.t(track_name_key)
+	var mirror_suffix: String = ("  •  " + Localization.t("mirror_badge")) if GameState.mirror_mode else ""
+	_track_label.text = Localization.t(track_name_key) + mirror_suffix
 	_minimap.set_track_and_racers(rm.spline, rm.racers)
+	if _tower_panel != null:
+		_tower_panel.visible = (rm.racers.size() > 1)
+	if _mode_pill != null:
+		_mode_pill.visible = rm.is_elimination or rm.is_drift_attack
+	if _spectate_label != null:
+		_spectate_label.visible = false
+	_chat_lines.clear()
+	_rebuild_chat_ui()
 	_apply_visibility_settings()
 
 
@@ -219,6 +246,84 @@ func _build_hud() -> void:
 	_tacho.offset_bottom = -16
 	add_child(_tacho)
 
+	# LEFT: F1-Style Live Standings Tower (below Top-Left position pill)
+	_tower_panel = PanelContainer.new()
+	_tower_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.04, 0.06, 0.11, 0.72), Color(0.22, 0.30, 0.45, 0.65), 8, 1, 10, 7))
+	_tower_panel.position = Vector2(22, 134)
+	_tower_panel.custom_minimum_size = Vector2(182, 0)
+	_tower_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_tower_panel)
+
+	_tower_vbox = VBoxContainer.new()
+	_tower_vbox.add_theme_constant_override("separation", 3)
+	_tower_panel.add_child(_tower_vbox)
+
+	# TOP-CENTER: Elimination / Drift Attack Live Status Pill
+	_mode_pill = PanelContainer.new()
+	_mode_pill.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.06, 0.08, 0.14, 0.86), UITheme.COL_GOLD, 10, 2, 18, 8))
+	_mode_pill.set_anchors_preset(PRESET_CENTER_TOP)
+	_mode_pill.offset_left = -210
+	_mode_pill.offset_right = 210
+	_mode_pill.offset_top = 18
+	_mode_pill.offset_bottom = 62
+	_mode_pill.visible = false
+	add_child(_mode_pill)
+
+	_mode_pill_label = Label.new()
+	_mode_pill_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_mode_pill_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_mode_pill_label.add_theme_font_size_override("font_size", 17)
+	_mode_pill_label.add_theme_color_override("font_color", UITheme.COL_GOLD)
+	_mode_pill.add_child(_mode_pill_label)
+
+	# SPECTATOR BADGE (bottom center above hints)
+	_spectate_label = Label.new()
+	_spectate_label.set_anchors_preset(PRESET_BOTTOM_WIDE)
+	_spectate_label.offset_top = -66
+	_spectate_label.offset_bottom = -38
+	_spectate_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_spectate_label.add_theme_font_size_override("font_size", 17)
+	_spectate_label.add_theme_color_override("font_color", UITheme.COL_CYAN)
+	_spectate_label.visible = false
+	add_child(_spectate_label)
+
+	# TOP-RIGHT (under Timer): Achievement Unlocked Toast
+	_ach_panel = PanelContainer.new()
+	_ach_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.10, 0.08, 0.03, 0.94), UITheme.COL_GOLD, 10, 2, 14, 10))
+	_ach_panel.set_anchors_preset(PRESET_TOP_RIGHT)
+	_ach_panel.offset_left = -330
+	_ach_panel.offset_right = -22
+	_ach_panel.offset_top = 116
+	_ach_panel.offset_bottom = 182
+	_ach_panel.visible = false
+	add_child(_ach_panel)
+
+	var ach_vb := VBoxContainer.new()
+	ach_vb.add_theme_constant_override("separation", 2)
+	_ach_panel.add_child(ach_vb)
+
+	_ach_title = Label.new()
+	_ach_title.add_theme_font_size_override("font_size", 14)
+	_ach_title.add_theme_color_override("font_color", UITheme.COL_GOLD)
+	ach_vb.add_child(_ach_title)
+
+	_ach_sub = Label.new()
+	_ach_sub.add_theme_font_size_override("font_size", 15)
+	_ach_sub.add_theme_color_override("font_color", Color.WHITE)
+	ach_vb.add_child(_ach_sub)
+
+	# BOTTOM-LEFT (above Minimap): Live Multiplayer Chat / Emote Feed
+	_chat_vbox = VBoxContainer.new()
+	_chat_vbox.set_anchors_preset(PRESET_BOTTOM_LEFT)
+	_chat_vbox.offset_left = 22
+	_chat_vbox.offset_right = 340
+	_chat_vbox.offset_top = -325
+	_chat_vbox.offset_bottom = -212
+	_chat_vbox.alignment = BoxContainer.ALIGNMENT_END
+	_chat_vbox.add_theme_constant_override("separation", 3)
+	_chat_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_chat_vbox)
+
 
 func _process(dt: float) -> void:
 	if _race_manager == null or _race_manager.player_car == null:
@@ -240,16 +345,86 @@ func _process(dt: float) -> void:
 		phys.drift_tier if phys.is_drifting else 0
 	)
 
-	if _race_manager.racers.size() <= 1:
+	if _race_manager.is_drift_attack:
+		_pos_label.text = Localization.t("menu_drift_attack")
+		_pos_label.add_theme_font_size_override("font_size", 20)
+		_pos_total_label.text = ""
+		_lap_label.text = "%s: %d" % [Localization.t("hud_drift_score"), maxi(car.drift_attack_score, phys.total_drift_points)]
+	elif _race_manager.racers.size() <= 1:
 		_pos_label.text = Localization.t("menu_time_trial")
 		_pos_label.add_theme_font_size_override("font_size", 22)
 		_pos_total_label.text = ""
+		_lap_label.text = "%s %d / %d" % [Localization.t("hud_lap"), mini(car.current_lap, _race_manager.total_laps), _race_manager.total_laps]
 	else:
 		_pos_label.text = Localization.format_position(car.race_position)
 		_pos_label.add_theme_font_size_override("font_size", 38)
 		_pos_total_label.text = "/ %d" % _race_manager.racers.size()
+		if _race_manager.is_elimination:
+			var alive_cnt: int = 0
+			for rc in _race_manager.racers:
+				if not rc.eliminated:
+					alive_cnt += 1
+			_lap_label.text = "%s: %d / %d" % [Localization.t("hud_alive"), alive_cnt, _race_manager.racers.size()]
+		else:
+			_lap_label.text = "%s %d / %d" % [Localization.t("hud_lap"), mini(car.current_lap, _race_manager.total_laps), _race_manager.total_laps]
 
-	_lap_label.text = "%s %d / %d" % [Localization.t("hud_lap"), mini(car.current_lap, _race_manager.total_laps), _race_manager.total_laps]
+	# Mode status pill (Elimination countdown or Drift Attack timer + multiplier)
+	if _mode_pill != null and _mode_pill.visible:
+		if _race_manager.is_drift_attack:
+			var d_pts: int = maxi(car.drift_attack_score, phys.total_drift_points)
+			_mode_pill_label.text = "%s  %s  |  %d PTS  ×%d" % [
+				Localization.t("menu_drift_attack"),
+				Localization.format_time(_race_manager.drift_attack_timer),
+				d_pts,
+				car.drift_combo
+			]
+			_mode_pill_label.add_theme_color_override("font_color", UITheme.COL_CYAN if car.drift_combo >= 3 else UITheme.COL_GOLD)
+		elif _race_manager.is_elimination:
+			var danger: bool = _race_manager.elimination_timer <= 5.0
+			_mode_pill_label.text = "%s  %.1fs" % [Localization.t("hud_elim_in"), maxf(0.0, _race_manager.elimination_timer)]
+			_mode_pill_label.add_theme_color_override("font_color", Color(1.0, 0.24, 0.30) if danger else UITheme.COL_GOLD)
+
+	# Refresh F1-style live standings tower ~6 times/sec
+	_tower_refresh_timer -= dt
+	if _tower_refresh_timer <= 0.0 and _tower_panel != null and _tower_panel.visible:
+		_tower_refresh_timer = 0.16
+		_refresh_standings_tower()
+
+	# Achievement toast fade
+	if _ach_timer > 0.0:
+		_ach_timer -= dt
+		if _ach_panel != null:
+			_ach_panel.modulate.a = clampf(_ach_timer * 1.4, 0.0, 1.0)
+			if _ach_timer <= 0.0:
+				_ach_panel.visible = false
+
+	# Expire chat messages gently
+	var chat_dirty: bool = false
+	for idx in range(_chat_lines.size() - 1, -1, -1):
+		_chat_lines[idx]["ttl"] = float(_chat_lines[idx]["ttl"]) - dt
+		if float(_chat_lines[idx]["ttl"]) <= 0.0:
+			_chat_lines.remove_at(idx)
+			chat_dirty = true
+	if chat_dirty:
+		_rebuild_chat_ui()
+
+	# Compute Rear Rival Proximity Warnings (rivals within 18m behind the player!)
+	var prev_warn: int = _rear_warnings.size()
+	_rear_warnings.clear()
+	if _race_manager.racers.size() > 1 and not car.eliminated and not car.finished:
+		var p_fwd: Vector3 = Vector3(-sin(phys.heading_yaw), 0.0, -cos(phys.heading_yaw))
+		var p_right: Vector3 = Vector3(cos(phys.heading_yaw), 0.0, -sin(phys.heading_yaw))
+		for other in _race_manager.racers:
+			if other == car or other.eliminated:
+				continue
+			var delta_v: Vector3 = other.physics.world_pos - phys.world_pos
+			var along: float = delta_v.dot(p_fwd)
+			var side: float = delta_v.dot(p_right)
+			if along < -1.5 and along > -19.0 and absf(side) < 9.5:
+				var closeness: float = clampf(1.0 - (absf(along) - 1.5) / 17.5, 0.15, 1.0)
+				_rear_warnings.append({"side": clampf(side / 7.5, -1.0, 1.0), "closeness": closeness})
+	if prev_warn > 0 or not _rear_warnings.is_empty():
+		queue_redraw()
 	_time_label.text = Localization.format_time(car.lap_timer)
 
 	var track_id := str(_race_manager.track_data.get("id", ""))
@@ -295,6 +470,22 @@ func _process(dt: float) -> void:
 
 
 func _draw() -> void:
+	# 1. Rear Rival Proximity Warning Arrows along bottom edge
+	for w in _rear_warnings:
+		var side: float = float(w["side"])
+		var closeness: float = float(w["closeness"])
+		var ax: float = size.x * 0.5 + side * (size.x * 0.24)
+		var ay: float = size.y - 54.0
+		var col: Color = Color(1.0, lerpf(0.72, 0.16, closeness), 0.14, 0.45 + 0.50 * closeness)
+		var sz: float = 11.0 + 7.0 * closeness
+		var pts := PackedVector2Array([
+			Vector2(ax, ay + sz),
+			Vector2(ax - sz * 0.9, ay - sz * 0.35),
+			Vector2(ax + sz * 0.9, ay - sz * 0.35),
+		])
+		draw_colored_polygon(pts, col)
+
+	# 2. Radial Nitro / Boost Speed Lines
 	if _boost_visual <= 0.02:
 		return
 	var center := size * 0.5
@@ -391,3 +582,73 @@ func _on_sector_split(sector_idx: int, delta_sec: float, has_ref: bool) -> void:
 	_split_label.visible = true
 	_split_label.modulate.a = 1.0
 	_split_timer = 2.6
+
+
+func _refresh_standings_tower() -> void:
+	if _tower_vbox == null or _race_manager == null:
+		return
+	for c in _tower_vbox.get_children():
+		c.queue_free()
+	var ordered: Array[CarController] = _race_manager.racers.duplicate()
+	ordered.sort_custom(func(a: CarController, b: CarController) -> bool:
+		return a.race_position < b.race_position
+	)
+	for c in ordered:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		var p_lbl := Label.new()
+		p_lbl.text = "%d" % c.race_position
+		p_lbl.custom_minimum_size = Vector2(18, 0)
+		p_lbl.add_theme_font_size_override("font_size", 13)
+		p_lbl.add_theme_color_override("font_color", UITheme.COL_GOLD if c.is_player else UITheme.COL_CYAN)
+		row.add_child(p_lbl)
+
+		var n_lbl := Label.new()
+		var short_name: String = c.display_name.substr(0, 12)
+		n_lbl.text = short_name + (" [OUT]" if c.eliminated else "")
+		n_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		n_lbl.add_theme_font_size_override("font_size", 13)
+		if c.eliminated:
+			n_lbl.add_theme_color_override("font_color", Color(0.95, 0.30, 0.35, 0.72))
+		elif c.is_player:
+			n_lbl.add_theme_color_override("font_color", UITheme.COL_GOLD)
+		else:
+			n_lbl.add_theme_color_override("font_color", Color(0.90, 0.93, 0.98))
+		row.add_child(n_lbl)
+		_tower_vbox.add_child(row)
+
+
+func _on_achievement_unlocked(_ach_id: String, title_key: String, reward_credits: int) -> void:
+	if _ach_panel == null:
+		return
+	_ach_title.text = "%s  +%d CR" % [Localization.t("ach_unlocked_toast"), reward_credits]
+	_ach_sub.text = Localization.t(title_key)
+	_ach_panel.visible = true
+	_ach_panel.modulate.a = 1.0
+	_ach_timer = 4.2
+
+
+func _on_chat_message(sender: String, text: String, is_emote: bool) -> void:
+	_chat_lines.append({"sender": sender, "text": text, "is_emote": is_emote, "ttl": 6.5})
+	if _chat_lines.size() > 5:
+		_chat_lines.remove_at(0)
+	_rebuild_chat_ui()
+
+
+func _rebuild_chat_ui() -> void:
+	if _chat_vbox == null:
+		return
+	for c in _chat_vbox.get_children():
+		c.queue_free()
+	for entry in _chat_lines:
+		var lbl := Label.new()
+		lbl.text = "[%s] %s" % [str(entry["sender"]), str(entry["text"])]
+		lbl.add_theme_font_size_override("font_size", 14)
+		lbl.add_theme_color_override("font_color", UITheme.COL_GOLD if bool(entry["is_emote"]) else Color.WHITE)
+		_chat_vbox.add_child(lbl)
+
+
+func _on_spectate_changed(target_name: String) -> void:
+	if _spectate_label != null:
+		_spectate_label.text = "%s: %s  [C]" % [Localization.t("hud_spectating"), target_name]
+		_spectate_label.visible = true

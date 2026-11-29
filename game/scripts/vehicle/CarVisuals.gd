@@ -16,12 +16,16 @@ var _smoke_right: CPUParticles3D
 var _sparks_emitter: CPUParticles3D
 var _flame_left: CPUParticles3D
 var _flame_right: CPUParticles3D
+var _spray_left: CPUParticles3D
+var _spray_right: CPUParticles3D
+var _confetti_burst: CPUParticles3D
 var _headlight_spot: SpotLight3D
 var _shadow_quad: MeshInstance3D
 var _underglow_quad: MeshInstance3D
 var _nameplate: Label3D
 var _backfire_timer: float = 0.0
 var _showroom_rev: bool = false
+var _wet_weather: bool = false
 
 # Pooled road skidmark quads (attached to world/parent scene)
 var _skid_container: Node3D
@@ -247,6 +251,12 @@ func update_from_physics(phys: CarPhysics, dt: float) -> void:
 		_flame_left.emitting = emit_flame
 		_flame_right.emitting = emit_flame
 
+	# Wet / Snowy Tire Spray Mist at racing speed
+	var emit_spray: bool = _wet_weather and phys.speed_mps > 18.0
+	if _spray_left != null:
+		_spray_left.emitting = emit_spray
+		_spray_right.emitting = emit_spray
+
 	# Drop road skidmarks while drifting
 	if phys.is_drifting and phys.speed_mps > 14.0 and not _skid_pool.is_empty():
 		_skid_timer += dt
@@ -294,6 +304,59 @@ func _setup_particles() -> void:
 	_flame_right = _make_particle_emitter(flame_tex, Color(0.25, 0.88, 1.0, 0.95), 0.52, 22, 0.16, Vector3(0, 0.0, 5.5), 5.0, true)
 	_flame_right.position = Vector3(0.42, 0.27, 2.28)
 	chassis_pivot.add_child(_flame_right)
+
+	# Wet/Snowy rear tire spray emitters
+	_spray_left = _make_particle_emitter(smoke_tex, Color(0.76, 0.88, 1.0, 0.44), 0.65, 16, 0.36, Vector3(-0.15, 0.7, 3.2), 4.0, false)
+	_spray_left.position = Vector3(-0.90, 0.18, 1.55)
+	chassis_pivot.add_child(_spray_left)
+
+	_spray_right = _make_particle_emitter(smoke_tex, Color(0.76, 0.88, 1.0, 0.44), 0.65, 16, 0.36, Vector3(0.15, 0.7, 3.2), 4.0, false)
+	_spray_right.position = Vector3(0.90, 0.18, 1.55)
+	chassis_pivot.add_child(_spray_right)
+
+	# Victory Finish-Line Confetti Fountain
+	var conf_tex: Texture2D = load("res://assets/textures/particle_confetti.png") as Texture2D if ResourceLoader.exists("res://assets/textures/particle_confetti.png") else null
+	_confetti_burst = CPUParticles3D.new()
+	_confetti_burst.position = Vector3(0.0, 1.4, 0.0)
+	_confetti_burst.emitting = false
+	_confetti_burst.one_shot = true
+	_confetti_burst.explosiveness = 0.85
+	_confetti_burst.amount = 70
+	_confetti_burst.lifetime = 2.6
+	_confetti_burst.local_coords = false
+	_confetti_burst.direction = Vector3(0.0, 1.0, 0.0)
+	_confetti_burst.spread = 58.0
+	_confetti_burst.initial_velocity_min = 7.0
+	_confetti_burst.initial_velocity_max = 14.5
+	_confetti_burst.gravity = Vector3(0.0, -7.5, 0.0)
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1.0, 0.82, 0.15))
+	grad.add_point(0.33, Color(0.15, 0.92, 1.0))
+	grad.add_point(0.66, Color(1.0, 0.25, 0.58))
+	grad.set_color(grad.get_point_count() - 1, Color(0.35, 1.0, 0.48))
+	_confetti_burst.color_initial_ramp = grad
+	var cqm := QuadMesh.new()
+	cqm.size = Vector2(0.26, 0.16)
+	var cmat := StandardMaterial3D.new()
+	cmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	cmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	cmat.vertex_color_use_as_albedo = true
+	if conf_tex != null:
+		cmat.albedo_texture = conf_tex
+	cqm.material = cmat
+	_confetti_burst.mesh = cqm
+	chassis_pivot.add_child(_confetti_burst)
+
+
+func set_weather(weather: String) -> void:
+	_wet_weather = (weather == "rain" or weather == "snow")
+
+
+func trigger_victory_confetti() -> void:
+	if _confetti_burst != null:
+		_confetti_burst.restart()
+		_confetti_burst.emitting = true
 
 
 func _make_particle_emitter(

@@ -13,6 +13,9 @@ var _current_look: Vector3 = Vector3.ZERO
 var _initialized: bool = false
 var _shake_trauma: float = 0.0
 var _rng := RandomNumberGenerator.new()
+var cinematic_finish: bool = false
+var _cinematic_angle: float = 0.0
+var spectating_mode: bool = false
 
 
 func _ready() -> void:
@@ -54,18 +57,32 @@ func add_shake(amount: float) -> void:
 	_shake_trauma = minf(1.0, _shake_trauma + amount)
 
 
+func start_cinematic_finish() -> void:
+	cinematic_finish = true
+	_cinematic_angle = 0.55
+
+
+func set_spectate_target(car: CarController) -> void:
+	if car == null:
+		return
+	spectating_mode = true
+	cinematic_finish = false
+	target_car = car
+	EventBus.spectate_target_changed.emit(car.display_name)
+
+
 func _physics_process(dt: float) -> void:
 	if target_car == null:
 		return
 
-	if Input.is_action_just_pressed("camera_switch") and not get_tree().paused:
+	if not spectating_mode and not cinematic_finish and Input.is_action_just_pressed("camera_switch") and not get_tree().paused:
 		cycle_mode()
 
 	var phys := target_car.physics
 	var car_fwd := Vector3(-sin(phys.heading_yaw), 0.0, -cos(phys.heading_yaw))
 	var car_right := Vector3(cos(phys.heading_yaw), 0.0, -sin(phys.heading_yaw))
 	var up := phys.surface_up.lerp(Vector3.UP, 0.65).normalized()
-	var look_back := Input.is_action_pressed("look_back")
+	var look_back := (not cinematic_finish) and Input.is_action_pressed("look_back")
 
 	var speed_ratio := clampf(phys.speed_mps / maxf(1.0, phys.top_speed), 0.0, 1.35)
 	var boosting := phys.nitro_active or phys.mini_turbo_timer > 0.0
@@ -75,7 +92,16 @@ func _physics_process(dt: float) -> void:
 	var look_smooth := 15.0
 	var target_fov := 68.0 + speed_ratio * 11.0 + (7.5 if boosting else 0.0)
 
-	if look_back:
+	if cinematic_finish:
+		_cinematic_angle += dt * 0.72
+		var orbit_r: float = 6.2
+		var offset: Vector3 = Vector3(sin(_cinematic_angle) * orbit_r, 2.35, cos(_cinematic_angle) * orbit_r)
+		desired_pos = phys.world_pos + offset
+		desired_look = phys.world_pos + Vector3(0.0, 0.95, 0.0)
+		pos_smooth = 5.5
+		look_smooth = 10.0
+		target_fov = 62.0
+	elif look_back:
 		desired_pos = phys.world_pos + car_fwd * 7.4 + up * 2.8
 		desired_look = phys.world_pos - car_fwd * 16.0 + up * 1.0
 		pos_smooth = 25.0

@@ -12,8 +12,23 @@ const CAR_IDS: Array[String] = [
 const TRACK_IDS: Array[String] = [
 	"coastal_sunset",
 	"alpine_pass",
+	"sakura_harbor",
 	"canyon_rush",
 	"neon_metro",
+	"volcano_caldera",
+]
+
+const ACHIEVEMENTS: Array[Dictionary] = [
+	{"id": "first_win", "title_key": "ach_first_win_t", "desc_key": "ach_first_win_d", "reward": 150},
+	{"id": "perfect_launch", "title_key": "ach_launch_t", "desc_key": "ach_launch_d", "reward": 100},
+	{"id": "drift_king", "title_key": "ach_drift_king_t", "desc_key": "ach_drift_king_d", "reward": 250},
+	{"id": "rain_master", "title_key": "ach_rain_master_t", "desc_key": "ach_rain_master_d", "reward": 200},
+	{"id": "knockout_survivor", "title_key": "ach_knockout_t", "desc_key": "ach_knockout_d", "reward": 300},
+	{"id": "drift_attack_gold", "title_key": "ach_drift_gold_t", "desc_key": "ach_drift_gold_d", "reward": 250},
+	{"id": "tuner_pro", "title_key": "ach_tuner_t", "desc_key": "ach_tuner_d", "reward": 200},
+	{"id": "grand_prix_champ", "title_key": "ach_gp_champ_t", "desc_key": "ach_gp_champ_d", "reward": 500},
+	{"id": "mirror_master", "title_key": "ach_mirror_t", "desc_key": "ach_mirror_d", "reward": 200},
+	{"id": "online_racer", "title_key": "ach_online_t", "desc_key": "ach_online_d", "reward": 200},
 ]
 
 var cars: Dictionary = {}

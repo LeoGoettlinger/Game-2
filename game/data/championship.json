@@ -1,11 +1,13 @@
 {
-  "id": "apex_grand_prix",
+  "id": "racing_legends_grand_prix",
   "name_key": "champ_name",
   "rounds": [
     { "track_id": "coastal_sunset", "laps": 3 },
     { "track_id": "alpine_pass", "laps": 3 },
+    { "track_id": "sakura_harbor", "laps": 3 },
     { "track_id": "canyon_rush", "laps": 3 },
-    { "track_id": "neon_metro", "laps": 3 }
+    { "track_id": "neon_metro", "laps": 3 },
+    { "track_id": "volcano_caldera", "laps": 3 }
   ],
   "points_table": [10, 6, 4, 3, 2, 1],
   "credit_rewards": [320, 220, 160, 110, 80, 50],

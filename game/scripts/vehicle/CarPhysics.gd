@@ -53,6 +53,8 @@ var nitro_fuel: float = 60.0
 var nitro_active: bool = false
 var slipstream_factor: float = 0.0
 var boost_pad_cooldown: float = 0.0
+var drift_charge_rate: float = 1.0
+var weather_grip_mult: float = 1.0
 
 # Track projection state
 var spline_index: int = -1
@@ -84,6 +86,7 @@ func configure(car_data: Dictionary) -> void:
 	grip_normal = float(p.get("grip_normal", 11.5))
 	grip_drift = float(p.get("grip_drift", 3.4))
 	drift_steer_boost = float(p.get("drift_steer_boost", 1.32))
+	drift_charge_rate = float(p.get("drift_charge_rate", 1.0))
 	nitro_accel = float(p.get("nitro_accel", 22.0))
 	nitro_top_bonus = float(p.get("nitro_top_bonus", 15.0))
 	nitro_capacity = float(p.get("nitro_capacity", 100.0))
@@ -223,7 +226,7 @@ func step(
 			var charge_mult := 1.0 + clampf(absf(slip_angle) * 1.4, 0.0, 0.85)
 			if signf(steer_in) == drift_dir:
 				charge_mult += 0.25
-			drift_timer += dt * charge_mult
+			drift_timer += dt * charge_mult * drift_charge_rate
 			if drift_timer >= DRIFT_TIER3_TIME:
 				drift_tier = 3
 			elif drift_timer >= DRIFT_TIER2_TIME:
@@ -340,8 +343,8 @@ func step(
 		forward_speed = lerpf(forward_speed, max_v, dt * 4.5)
 	forward_speed = maxf(forward_speed, -16.0)
 
-	# 6. Lateral Tire Grip & Drift Slip Dynamics
-	var lat_grip := grip_drift if is_drifting else grip_normal
+	# 6. Lateral Tire Grip & Drift Slip Dynamics (weather affects wet/snowy grip!)
+	var lat_grip := (grip_drift if is_drifting else grip_normal) * weather_grip_mult
 	if is_offroad:
 		lat_grip *= 0.65
 	lateral_speed = lerpf(lateral_speed, 0.0, clampf(lat_grip * dt, 0.0, 1.0))

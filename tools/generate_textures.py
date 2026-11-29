@@ -369,13 +369,53 @@ def process_icons_and_art():
             im = im.resize((1280, 720), Image.Resampling.LANCZOS)
             im.save(title_path, optimize=True)
 
-    for name in ("thumb_coastal.png", "thumb_alpine.png", "thumb_canyon.png", "thumb_neon.png"):
+    for name in (
+        "thumb_coastal.png",
+        "thumb_alpine.png",
+        "thumb_canyon.png",
+        "thumb_neon.png",
+        "thumb_sakura.png",
+        "thumb_volcano.png",
+    ):
         p = os.path.join(TEX_DIR, name)
         if os.path.exists(p):
             im = Image.open(p).convert("RGB")
             if im.width > 640:
                 im = im.resize((640, 360), Image.Resampling.LANCZOS)
                 im.save(p, optimize=True)
+
+
+def make_weather_particles():
+    # Crisp vertical rain streak
+    rain = Image.new("RGBA", (32, 64), (0, 0, 0, 0))
+    rd = ImageDraw.Draw(rain)
+    for y in range(64):
+        a = int(210 * math.sin((y / 63.0) * math.pi))
+        rd.rectangle([14, y, 17, y], fill=(205, 232, 255, a))
+    rain.save(os.path.join(TEX_DIR, "particle_rain.png"), optimize=True)
+
+    # Soft snowflake dot
+    snow = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    px = snow.load()
+    for y in range(64):
+        for x in range(64):
+            d = math.hypot((x - 31.5) / 28.0, (y - 31.5) / 28.0)
+            a = int(max(0.0, 1.0 - d * d) * 235)
+            px[x, y] = (242, 248, 255, a)
+    snow.save(os.path.join(TEX_DIR, "particle_snow.png"), optimize=True)
+
+    # Pink sakura cherry blossom petal
+    petal = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    pd = ImageDraw.Draw(petal)
+    pd.ellipse([10, 18, 54, 46], fill=(255, 148, 198, 235))
+    pd.ellipse([18, 22, 48, 42], fill=(255, 200, 226, 245))
+    petal.save(os.path.join(TEX_DIR, "particle_petal.png"), optimize=True)
+
+    # Bright white square confetti sprite (tinted per particle color)
+    conf = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    cd = ImageDraw.Draw(conf)
+    cd.rectangle([4, 8, 28, 24], fill=(255, 255, 255, 250))
+    conf.save(os.path.join(TEX_DIR, "particle_confetti.png"), optimize=True)
 
 
 def main():
@@ -385,16 +425,21 @@ def main():
     make_curb("curb_red_white.png", (222, 32, 42), (242, 244, 248))
     make_curb("curb_orange_white.png", (236, 112, 26), (246, 240, 232))
     make_curb("curb_neon.png", (0, 225, 255), (255, 42, 168))
+    make_curb("curb_pink_white.png", (245, 76, 152), (252, 244, 248))
+    make_curb("curb_lava_black.png", (255, 96, 18), (28, 24, 30))
     make_ground("ground_coastal.png", (76, 142, 68), (104, 168, 76), (168, 146, 102))
     make_ground("ground_alpine.png", (82, 134, 72), (218, 228, 240), (242, 248, 255))
     make_ground("ground_canyon.png", (212, 132, 68), (186, 94, 48), (232, 166, 98))
     make_ground("ground_neon.png", (18, 20, 34), (26, 28, 48), (38, 32, 68))
+    make_ground("ground_sakura.png", (72, 116, 86), (104, 132, 102), (242, 152, 198))
+    make_ground("ground_volcano.png", (28, 24, 28), (44, 34, 34), (245, 94, 22))
     make_chevron("chevron_sign.png", (24, 26, 36), (245, 52, 52))
     make_chevron("chevron_neon.png", (16, 14, 34), (0, 240, 255))
     make_boost_pad()
     make_start_banner()
     make_building_windows()
     make_particles()
+    make_weather_particles()
     process_icons_and_art()
     print("All textures and icons generated successfully!")
 

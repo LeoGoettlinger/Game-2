@@ -40,6 +40,8 @@ signal remote_telemetry_received(peer_id: String, payload: Dictionary)
 signal ai_telemetry_received(ai_list: Array)
 signal race_results_received(results: Dictionary)
 signal return_to_lobby_received()
+signal chat_message_received(sender: String, text: String, is_emote: bool)
+signal peer_eliminated_received(racer_id: String)
 
 var mode: Mode = Mode.OFFLINE
 var local_peer_id: String = ""
@@ -86,7 +88,12 @@ var lobby_settings: Dictionary = {
 	"laps": 3,
 	"ai_fill": true,
 	"difficulty": 1,
+	"weather": "clear",
+	"mirror": false,
+	"mp_mode": "race",
+	"stock_only": false,
 }
+var chat_history: Array[Dictionary] = []
 
 var in_race: bool = false
 var _waiting_for_all_loaded: bool = false
@@ -618,6 +625,41 @@ func host_update_settings(track_id: String, laps: int, ai_fill: bool, diff: int)
 	_broadcast_lobby_state()
 
 
+func host_update_extra_settings(weather: String, mirror: bool, mp_mode: String, stock_only: bool) -> void:
+	if mode != Mode.HOST:
+		return
+	lobby_settings["weather"] = weather
+	lobby_settings["mirror"] = mirror
+	lobby_settings["mp_mode"] = mp_mode
+	lobby_settings["stock_only"] = stock_only
+	_broadcast_lobby_state()
+
+
+func send_chat_message(text: String, is_emote: bool = false) -> void:
+	var clean: String = text.strip_edges().substr(0, 80)
+	if clean.is_empty():
+		return
+	var entry: Dictionary = {"sender": local_name, "text": clean, "is_emote": is_emote}
+	if mode == Mode.HOST:
+		_push_chat(entry)
+		_broadcast_to_verified({"t": "chat", "sender": local_name, "text": clean, "emote": is_emote})
+	elif mode == Mode.CLIENT and _client_ws != null and _client_ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		_ws_send(_client_ws, {"t": "chat", "text": clean, "emote": is_emote})
+
+
+func host_broadcast_eliminated(racer_id: String) -> void:
+	if mode == Mode.HOST:
+		_broadcast_to_verified({"t": "eliminated", "id": racer_id})
+
+
+func _push_chat(entry: Dictionary) -> void:
+	chat_history.append(entry)
+	if chat_history.size() > 24:
+		chat_history.remove_at(0)
+	chat_message_received.emit(str(entry["sender"]), str(entry["text"]), bool(entry["is_emote"]))
+	EventBus.chat_message_received.emit(str(entry["sender"]), str(entry["text"]), bool(entry["is_emote"]))
+
+
 func host_start_race() -> void:
 	if mode != Mode.HOST:
 		return
@@ -652,6 +694,10 @@ func host_start_race() -> void:
 		"track_id": str(lobby_settings.get("track_id", "coastal_sunset")),
 		"laps": int(lobby_settings.get("laps", 3)),
 		"difficulty": int(lobby_settings.get("difficulty", 1)),
+		"weather": str(lobby_settings.get("weather", "clear")),
+		"mirror": bool(lobby_settings.get("mirror", false)),
+		"mp_mode": str(lobby_settings.get("mp_mode", "race")),
+		"stock_only": bool(lobby_settings.get("stock_only", false)),
 		"grid": grid,
 	}
 
@@ -876,6 +922,17 @@ func _handle_host_verified_message(peer_id: String, msg: Dictionary) -> void:
 			for other_id in _verified_sockets.keys():
 				if str(other_id) != peer_id:
 					_ws_send(_verified_sockets[other_id]["ws"], relay_pkt)
+		"chat":
+			var sender_name: String = "RACER"
+			for p in lobby_players:
+				if str(p["peer_id"]) == peer_id:
+					sender_name = str(p["name"])
+					break
+			var clean_txt: String = str(msg.get("text", "")).strip_edges().substr(0, 80)
+			var is_em: bool = bool(msg.get("emote", false))
+			if not clean_txt.is_empty():
+				_push_chat({"sender": sender_name, "text": clean_txt, "is_emote": is_em})
+				_broadcast_to_verified({"t": "chat", "sender": sender_name, "text": clean_txt, "emote": is_em})
 		"pong":
 			var sent_ts: int = int(msg.get("ts", 0))
 			if sent_ts > 0 and _verified_sockets.has(peer_id):
@@ -972,6 +1029,16 @@ func _handle_client_message(msg: Dictionary) -> void:
 			GameState.goto_multiplayer()
 		"ping":
 			_ws_send(_client_ws, {"t": "pong", "ts": int(msg.get("ts", 0))})
+		"chat":
+			var sender_n: String = str(msg.get("sender", "RACER"))
+			var c_txt: String = str(msg.get("text", ""))
+			var c_em: bool = bool(msg.get("emote", false))
+			if not c_txt.is_empty():
+				_push_chat({"sender": sender_n, "text": c_txt, "is_emote": c_em})
+		"eliminated":
+			var elim_id: String = str(msg.get("id", ""))
+			if not elim_id.is_empty():
+				peer_eliminated_received.emit(elim_id)
 
 
 # ==============================================================================

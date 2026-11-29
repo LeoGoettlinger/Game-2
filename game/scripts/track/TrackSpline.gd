@@ -9,12 +9,14 @@ var bounds_min: Vector2 = Vector2.ZERO
 var bounds_max: Vector2 = Vector2.ZERO
 
 
-func build_from_control_points(control_points: Array, target_step_meters: float = 4.5) -> void:
+func build_from_control_points(control_points: Array, target_step_meters: float = 4.5, mirror: bool = false) -> void:
 	samples.clear()
 	var n := control_points.size()
 	if n < 4:
 		push_error("TrackSpline: Need at least 4 control points.")
 		return
+
+	var x_sign: float = -1.0 if mirror else 1.0
 
 	# Step 1: High-density raw Catmull-Rom evaluation
 	var raw_pts: Array[Vector3] = []
@@ -27,11 +29,16 @@ func build_from_control_points(control_points: Array, target_step_meters: float 
 		var p1 := _cp_vec3(control_points[i])
 		var p2 := _cp_vec3(control_points[(i + 1) % n])
 		var p3 := _cp_vec3(control_points[(i + 2) % n])
+		if mirror:
+			p0.x = -p0.x
+			p1.x = -p1.x
+			p2.x = -p2.x
+			p3.x = -p3.x
 
 		var w1 := float(control_points[i][3])
 		var w2 := float(control_points[(i + 1) % n][3])
-		var b1 := float(control_points[i][4])
-		var b2 := float(control_points[(i + 1) % n][4])
+		var b1 := float(control_points[i][4]) * x_sign
+		var b2 := float(control_points[(i + 1) % n][4]) * x_sign
 
 		for s in range(sub_steps):
 			var t := float(s) / float(sub_steps)

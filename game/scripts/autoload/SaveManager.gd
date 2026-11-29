@@ -53,10 +53,13 @@ func create_default_data() -> Dictionary:
 			"aero_vector": 0,
 			"apex_prototype": 0,
 		},
+		"car_upgrades": {},
+		"unlocked_achievements": [],
 		"championships_won": 0,
 		"races_completed": 0,
 		"total_drift_score": 0,
 		"track_records": {},
+		"drift_records": {},
 		"ghosts": {},
 		"settings": {
 			"language": sys_lang,
@@ -175,6 +178,117 @@ func set_car_livery_index(car_id: String, livery_idx: int) -> void:
 	map[car_id] = livery_idx
 	data["selected_liveries"] = map
 	save_game()
+
+
+const UPGRADE_COSTS: Array[int] = [250, 500, 900]
+const UPGRADE_MAX_LEVEL: int = 3
+const UPGRADE_KEYS: Array[String] = ["engine", "turbo", "handling", "drift"]
+
+
+func get_car_upgrades(car_id: String) -> Dictionary:
+	var all_u: Dictionary = data.get("car_upgrades", {})
+	var cur: Dictionary = all_u.get(car_id, {})
+	return {
+		"engine": clampi(int(cur.get("engine", 0)), 0, UPGRADE_MAX_LEVEL),
+		"turbo": clampi(int(cur.get("turbo", 0)), 0, UPGRADE_MAX_LEVEL),
+		"handling": clampi(int(cur.get("handling", 0)), 0, UPGRADE_MAX_LEVEL),
+		"drift": clampi(int(cur.get("drift", 0)), 0, UPGRADE_MAX_LEVEL),
+	}
+
+
+func get_upgrade_cost(current_level: int) -> int:
+	if current_level < 0 or current_level >= UPGRADE_COSTS.size():
+		return -1
+	return UPGRADE_COSTS[current_level]
+
+
+func purchase_upgrade(car_id: String, stat_key: String) -> bool:
+	if not is_car_unlocked(car_id) or not UPGRADE_KEYS.has(stat_key):
+		return false
+	var cur: Dictionary = get_car_upgrades(car_id)
+	var lvl: int = int(cur.get(stat_key, 0))
+	if lvl >= UPGRADE_MAX_LEVEL:
+		return false
+	var cost: int = get_upgrade_cost(lvl)
+	if get_credits() < cost:
+		return false
+	data["credits"] = get_credits() - cost
+	cur[stat_key] = lvl + 1
+	var all_u: Dictionary = data.get("car_upgrades", {})
+	all_u[car_id] = cur
+	data["car_upgrades"] = all_u
+	save_game()
+	if lvl + 1 >= UPGRADE_MAX_LEVEL:
+		unlock_achievement("tuner_pro")
+	return true
+
+
+func get_effective_car_data(car_id: String, ignore_upgrades: bool = false) -> Dictionary:
+	var base: Dictionary = DataManager.get_car(car_id).duplicate(true)
+	if ignore_upgrades or base.is_empty():
+		return base
+	var u: Dictionary = get_car_upgrades(car_id)
+	var eng: int = int(u["engine"])
+	var trb: int = int(u["turbo"])
+	var hnd: int = int(u["handling"])
+	var drf: int = int(u["drift"])
+
+	var phys: Dictionary = base.get("physics", {}).duplicate(true)
+	phys["top_speed"] = float(phys.get("top_speed", 70.0)) * (1.0 + 0.032 * float(eng))
+	phys["acceleration"] = float(phys.get("acceleration", 34.0)) * (1.0 + 0.045 * float(trb))
+	phys["nitro_accel"] = float(phys.get("nitro_accel", 22.0)) * (1.0 + 0.06 * float(trb))
+	phys["nitro_top_bonus"] = float(phys.get("nitro_top_bonus", 15.0)) * (1.0 + 0.05 * float(trb))
+	phys["grip_normal"] = float(phys.get("grip_normal", 11.5)) * (1.0 + 0.045 * float(hnd))
+	phys["steer_rate"] = float(phys.get("steer_rate", 2.35)) * (1.0 + 0.03 * float(hnd))
+	phys["drift_charge_rate"] = float(phys.get("drift_charge_rate", 1.0)) * (1.0 + 0.10 * float(drf))
+	base["physics"] = phys
+
+	var stats: Dictionary = base.get("stats", {}).duplicate(true)
+	stats["speed"] = mini(100, int(stats.get("speed", 75)) + eng * 4)
+	stats["acceleration"] = mini(100, int(stats.get("acceleration", 75)) + trb * 4)
+	stats["nitro"] = mini(100, int(stats.get("nitro", 75)) + trb * 4)
+	stats["handling"] = mini(100, int(stats.get("handling", 75)) + hnd * 4)
+	stats["drift"] = mini(100, int(stats.get("drift", 75)) + drf * 4)
+	base["stats"] = stats
+	return base
+
+
+func is_achievement_unlocked(ach_id: String) -> bool:
+	var arr: Array = data.get("unlocked_achievements", [])
+	return arr.has(ach_id)
+
+
+func unlock_achievement(ach_id: String) -> bool:
+	if is_achievement_unlocked(ach_id):
+		return false
+	for a: Dictionary in DataManager.ACHIEVEMENTS:
+		if str(a["id"]) == ach_id:
+			var arr: Array = data.get("unlocked_achievements", [])
+			arr.append(ach_id)
+			data["unlocked_achievements"] = arr
+			var rew: int = int(a.get("reward", 100))
+			data["credits"] = get_credits() + rew
+			save_game()
+			EventBus.achievement_unlocked.emit(ach_id, str(a["title_key"]), rew)
+			return true
+	return false
+
+
+func record_drift_attack_score(track_id: String, score: int, medal: String) -> bool:
+	var recs: Dictionary = data.get("drift_records", {})
+	var rec: Dictionary = recs.get(track_id, {})
+	var prev: int = int(rec.get("best_score", 0))
+	var is_new: bool = score > prev
+	if is_new:
+		rec["best_score"] = score
+	var rank := {"none": 0, "bronze": 1, "silver": 2, "gold": 3}
+	var prev_m: String = str(rec.get("medal", "none"))
+	if int(rank.get(medal, 0)) > int(rank.get(prev_m, 0)):
+		rec["medal"] = medal
+	recs[track_id] = rec
+	data["drift_records"] = recs
+	save_game()
+	return is_new
 
 
 func get_track_record(track_id: String) -> Dictionary:

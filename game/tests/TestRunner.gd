@@ -15,6 +15,7 @@ func _ready() -> void:
 	_run_physics_tests()
 	_run_ai_race_simulation_test()
 	_run_save_and_ghost_tests()
+	_run_v3_tuning_and_achievements_tests()
 	_run_championship_tests()
 	await _run_multiplayer_tests()
 	await _run_scene_smoke_tests()
@@ -48,14 +49,15 @@ func _run_data_tests() -> void:
 		_assert((c.get("liveries", []) as Array).size() >= 3, "Car %s needs >= 3 liveries" % str(c["id"]))
 
 	var tracks := DataManager.get_all_tracks()
-	_assert(tracks.size() == 4, "Expected 4 tracks, got %d" % tracks.size())
+	_assert(tracks.size() == 6, "Expected 6 tracks, got %d" % tracks.size())
 	for tr in tracks:
 		_assert(ResourceLoader.exists(str(tr["thumbnail"])), "Missing track thumbnail: %s" % str(tr["thumbnail"]))
 		_assert(ResourceLoader.exists(str(tr["music"])), "Missing track music: %s" % str(tr["music"]))
 		_assert((tr.get("control_points", []) as Array).size() >= 8, "Track %s needs >= 8 control points" % str(tr["id"]))
 
-	_assert((DataManager.championship.get("rounds", []) as Array).size() == 4, "Championship must have 4 rounds")
+	_assert((DataManager.championship.get("rounds", []) as Array).size() == 6, "Championship must have 6 rounds")
 	_assert((DataManager.championship.get("ai_drivers", []) as Array).size() == 5, "Championship must have 5 AI drivers")
+	_assert(DataManager.ACHIEVEMENTS.size() == 10, "Expected 10 achievements, got %d" % DataManager.ACHIEVEMENTS.size())
 
 
 func _run_localization_tests() -> void:
@@ -85,6 +87,14 @@ func _run_spline_tests() -> void:
 		var proj := sp.project_point(test_pt, -1)
 		_assert(absf(float(proj["lateral"]) - 3.25) < 0.35, "Track %s lateral projection error: %.2f" % [tid, float(proj["lateral"])])
 		_assert(sp.get_2d_outline().size() >= 40, "Track %s minimap outline too sparse" % tid)
+
+		# Verify Mirror Mode flips X cleanly with matching closed loop length
+		var sp_mir := TrackSpline.new()
+		sp_mir.build_from_control_points(tr["control_points"], 4.5, true)
+		_assert(absf(sp_mir.total_length - sp.total_length) < 2.0, "Mirror spline length diverged on %s" % tid)
+		var f_norm := sp.sample_at_distance(sp.total_length * 0.25)
+		var f_mir := sp_mir.sample_at_distance(sp_mir.total_length * 0.25)
+		_assert(absf((f_norm["pos"] as Vector3).x + (f_mir["pos"] as Vector3).x) < 1.5, "Mirror spline did not invert X on %s" % tid)
 
 
 func _run_physics_tests() -> void:
@@ -315,7 +325,7 @@ func _run_multiplayer_tests() -> void:
 				break
 		_assert(approved_seen, "Client did not receive 'approved' confirmation packet after host PIN entry")
 
-		# Verify live race telemetry packet relay
+		# Verify live race telemetry packet relay & v3.0 chat/extra settings sync
 		test_ws.send_text(JSON.stringify({"t": "state", "d": {"p": [10.0, 0.5, -22.0], "y": 1.2, "v": [0.0, 0.0, -30.0]}}))
 		for _k in range(30):
 			test_ws.poll()
@@ -324,14 +334,72 @@ func _run_multiplayer_tests() -> void:
 				break
 		_assert(bool(telem_box["ok"]), "Host did not receive live race telemetry packet from verified peer")
 
+		# Verify v3.0 Host Extra Settings & Lobby Chat/Emotes
+		NetworkManager.host_update_extra_settings("rain", true, "elimination", true)
+		_assert(str(NetworkManager.lobby_settings.get("weather", "")) == "rain", "MP weather setting failed")
+		_assert(bool(NetworkManager.lobby_settings.get("mirror", false)) == true, "MP mirror setting failed")
+		_assert(str(NetworkManager.lobby_settings.get("mp_mode", "")) == "elimination", "MP elimination mode setting failed")
+		_assert(bool(NetworkManager.lobby_settings.get("stock_only", false)) == true, "MP stock_only setting failed")
+		var chat_box: Dictionary = {"seen": false}
+		var chat_cb := func(sender: String, txt: String, is_em: bool):
+			if sender == "HostPlayer" and txt == "GG!" and is_em:
+				chat_box["seen"] = true
+		NetworkManager.chat_message_received.connect(chat_cb)
+		NetworkManager.send_chat_message("GG!", true)
+		NetworkManager.chat_message_received.disconnect(chat_cb)
+		_assert(bool(chat_box["seen"]), "MP chat emote signal failed to fire")
+
 	NetworkManager.remote_telemetry_received.disconnect(telem_cb)
 	test_ws.close(1000, "test done")
 	NetworkManager.stop_session(false)
-	print("   -> Cloudflare URL sanitizer + live 2-peer WebSocket + 4-digit PIN approval passed!")
+	print("   -> Cloudflare URL sanitizer + live 2-peer WebSocket + 4-digit PIN + v3.0 MP settings/chat passed!")
+
+
+func _run_v3_tuning_and_achievements_tests() -> void:
+	print("-- Testing v3.0 Garage Tuning Upgrades, Fair Stock Toggle & Achievements --")
+	var v3_path := "user://test_v3_save.json"
+	SaveManager.load_game(v3_path)
+	SaveManager.data = SaveManager.create_default_data()
+	SaveManager.add_credits(3000)
+	var base_car: Dictionary = SaveManager.get_effective_car_data("solaris_gt", true)
+	var base_top: float = float((base_car["physics"] as Dictionary)["top_speed"])
+	var base_nitro: float = float((base_car["physics"] as Dictionary)["nitro_accel"])
+	var base_grip: float = float((base_car["physics"] as Dictionary)["grip_normal"])
+
+	_assert(SaveManager.purchase_upgrade("solaris_gt", "engine"), "Failed to purchase Engine Lv1")
+	_assert(SaveManager.purchase_upgrade("solaris_gt", "engine"), "Failed to purchase Engine Lv2")
+	_assert(SaveManager.purchase_upgrade("solaris_gt", "engine"), "Failed to purchase Engine Lv3")
+	_assert(not SaveManager.purchase_upgrade("solaris_gt", "engine"), "Engine exceeded max level 3!")
+	_assert(SaveManager.purchase_upgrade("solaris_gt", "turbo"), "Failed to purchase Turbo Lv1")
+	_assert(SaveManager.purchase_upgrade("solaris_gt", "handling"), "Failed to purchase Handling Lv1")
+	_assert(SaveManager.is_achievement_unlocked("tuner_pro"), "tuner_pro achievement did not unlock at Max Lv3")
+
+	var tuned_car: Dictionary = SaveManager.get_effective_car_data("solaris_gt", false)
+	var stock_car: Dictionary = SaveManager.get_effective_car_data("solaris_gt", true)
+	_assert(float((tuned_car["physics"] as Dictionary)["top_speed"]) > base_top * 1.08, "Engine upgrade did not boost top_speed")
+	_assert(float((tuned_car["physics"] as Dictionary)["nitro_accel"]) > base_nitro * 1.04, "Turbo upgrade did not boost nitro_accel")
+	_assert(float((tuned_car["physics"] as Dictionary)["grip_normal"]) > base_grip * 1.03, "Handling upgrade did not boost grip_normal")
+	_assert(absf(float((stock_car["physics"] as Dictionary)["top_speed"]) - base_top) < 0.01, "Fair Stock Cars bypass failed")
+
+	# Achievement unlock & idempotency
+	var cr_before: int = SaveManager.get_credits()
+	_assert(SaveManager.unlock_achievement("first_win"), "Failed to unlock first_win achievement")
+	var cr_after: int = SaveManager.get_credits()
+	_assert(cr_after > cr_before, "Achievement unlock did not award credits")
+	_assert(not SaveManager.unlock_achievement("first_win"), "Duplicate achievement unlock should return false")
+	_assert(SaveManager.get_credits() == cr_after, "Duplicate achievement awarded credits twice")
+
+	# Drift Attack record persistence
+	_assert(SaveManager.record_drift_attack_score("sakura_harbor", 6400, "gold"), "Drift Attack new record failed")
+	_assert(not SaveManager.record_drift_attack_score("sakura_harbor", 4200, "silver"), "Lower Drift Attack score overwrote record")
+
+	if FileAccess.file_exists(v3_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(v3_path))
+	SaveManager.load_game(SaveManager.DEFAULT_SAVE_PATH)
 
 
 func _run_scene_smoke_tests() -> void:
-	print("-- Testing Scene Instantiation (MainMenu, Garage, Multiplayer, All 4 Tracks) --")
+	print("-- Testing Scene Instantiation (MainMenu, Garage, Multiplayer, All 6 Tracks + Weather/Mirror/Modes) --")
 	var menu_sc := load("res://scenes/MainMenu.tscn") as PackedScene
 	_assert(menu_sc != null, "Failed to load MainMenu.tscn")
 	var menu_inst := menu_sc.instantiate()
@@ -358,18 +426,25 @@ func _run_scene_smoke_tests() -> void:
 
 	var race_sc := load("res://scenes/RaceScene.tscn") as PackedScene
 	_assert(race_sc != null, "Failed to load RaceScene.tscn")
-	for tid in DataManager.TRACK_IDS:
+	var weathers: Array[String] = ["clear", "snow", "rain", "fog", "clear", "rain"]
+	for idx in range(DataManager.TRACK_IDS.size()):
+		var tid: String = DataManager.TRACK_IDS[idx]
 		GameState.selected_track_id = tid
 		GameState.selected_car_id = "solaris_gt"
 		GameState.selected_laps = 2
-		GameState.race_mode = GameState.RaceMode.SINGLE_RACE
+		GameState.weather_mode = weathers[idx % weathers.size()]
+		GameState.mirror_mode = (idx % 2 == 1)
+		GameState.race_mode = GameState.RaceMode.ELIMINATION if tid == "volcano_caldera" else (GameState.RaceMode.DRIFT_ATTACK if tid == "sakura_harbor" else GameState.RaceMode.SINGLE_RACE)
 		var race_inst := race_sc.instantiate() as RaceManager
 		add_child(race_inst)
 		await get_tree().physics_frame
 		await get_tree().physics_frame
-		_assert(race_inst.racers.size() == 6, "Track %s did not spawn 6 racers" % tid)
+		var expected_racers: int = 1 if GameState.race_mode == GameState.RaceMode.DRIFT_ATTACK else 6
+		_assert(race_inst.racers.size() == expected_racers, "Track %s spawned %d racers (expected %d)" % [tid, race_inst.racers.size(), expected_racers])
 		_assert(race_inst.spline != null and race_inst.spline.total_length > 1000.0, "Track %s spline invalid" % tid)
 		race_inst.queue_free()
 		await get_tree().process_frame
+	GameState.weather_mode = "clear"
+	GameState.mirror_mode = false
 	AudioManager.stop_vehicle_audio()
-	print("   -> All scenes & 4 circuits booted cleanly!")
+	print("   -> All scenes, 6 circuits, weather, mirror, Elimination & Drift Attack booted cleanly!")

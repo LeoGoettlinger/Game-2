@@ -26,6 +26,11 @@
     <name>Racing Legends Studios</name>
   </developer>
   <releases>
+    <release version="3.0.0" date="2026-11-29">
+      <description>
+        <p>Racing Legends v3.0.0 Mega-Update: 6 circuits (+Sakura Harbor &amp; Volcano Caldera), 6-round Grand Prix, 4x3 Garage Tuning Upgrades, Dynamic Weather (Clear/Rain/Snow/Fog), Mirror Mode, Elimination Knockout &amp; Drift Attack modes, F1 Standings Tower, 10 Achievements, Victory Confetti + Slow-Mo Orbit, and Multiplayer Chat/Emotes, Spectator Camera &amp; Fair Stock Cars.</p>
+      </description>
+    </release>
     <release version="2.0.0" date="2026-11-29">
       <description>
         <p>Racing Legends v2.0.0 featuring Online Multiplayer via Cloudflare Quick Tunnels + 4-digit Host PIN, 4 circuits, 5 cars, Grand Prix, Time Trial Ghost Car, and cross-platform desktop packaging.</p>

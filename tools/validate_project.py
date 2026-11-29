@@ -45,7 +45,7 @@ def validate_json_and_assets():
     # 2. Tracks
     tracks_dir = os.path.join(GAME, "data", "tracks")
     track_files = sorted(f for f in os.listdir(tracks_dir) if f.endswith(".json"))
-    check(len(track_files) == 4, f"Expected 4 track JSON files, found {len(track_files)}")
+    check(len(track_files) == 6, f"Expected 6 track JSON files, found {len(track_files)}")
     for tf in track_files:
         with open(os.path.join(tracks_dir, tf), "r", encoding="utf-8") as f:
             tr = json.load(f)
@@ -58,7 +58,7 @@ def validate_json_and_assets():
     # 3. Championship
     with open(os.path.join(GAME, "data", "championship.json"), "r", encoding="utf-8") as f:
         ch = json.load(f)
-    check(len(ch.get("rounds", [])) == 4, "Championship needs 4 rounds")
+    check(len(ch.get("rounds", [])) == 6, "Championship needs 6 rounds")
     check(len(ch.get("ai_drivers", [])) == 5, "Championship needs 5 AI drivers")
 
     # 4. Localization EN/DE exact key parity

@@ -9,9 +9,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g. 2.0.0)'
+        description: 'Release version (e.g. 3.0.0)'
         required: false
-        default: '2.0.0'
+        default: '3.0.0'
         type: string
       create_release:
         description: 'Also publish a GitHub Release with direct download links'
@@ -49,7 +49,7 @@ jobs:
             echo "tag=${RAW_TAG}" >> "$GITHUB_OUTPUT"
             echo "should_release=true" >> "$GITHUB_OUTPUT"
           else
-            VER="${{ github.event.inputs.version || '2.0.0' }}"
+            VER="${{ github.event.inputs.version || '3.0.0' }}"
             echo "version=${VER}" >> "$GITHUB_OUTPUT"
             echo "tag=v${VER}" >> "$GITHUB_OUTPUT"
             if [[ "${{ github.event.inputs.create_release }}" == "true" ]]; then

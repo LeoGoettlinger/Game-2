@@ -39,10 +39,16 @@ var _players_header_lbl: Label
 var _players_vbox: VBoxContainer
 var _car_grid: HBoxContainer
 var _livery_row: HBoxContainer
-var _track_row: HBoxContainer
+var _track_row: GridContainer
 var _laps_row: HBoxContainer
 var _ai_fill_check: CheckButton
+var _mirror_check: CheckButton
+var _stock_check: CheckButton
+var _weather_row: HBoxContainer
+var _mp_mode_row: HBoxContainer
 var _diff_row: HBoxContainer
+var _chat_log: VBoxContainer
+var _chat_input: LineEdit
 var _action_cta_btn: Button
 
 var _copy_reset_timer: float = 0.0
@@ -63,6 +69,7 @@ func _ready() -> void:
 	NetworkManager.pin_attempt_failed.connect(_on_pin_attempt_failed)
 	NetworkManager.peer_verified.connect(_on_peer_verified)
 	NetworkManager.client_pin_received.connect(_on_client_pin_received)
+	NetworkManager.chat_message_received.connect(_on_lobby_chat_received)
 	NetworkManager.client_approved.connect(_on_client_approved)
 	NetworkManager.client_rejected.connect(_on_client_rejected)
 	NetworkManager.session_disconnected.connect(_on_session_disconnected)
@@ -536,6 +543,57 @@ func _build_lobby_view() -> void:
 	_livery_row.add_theme_constant_override("separation", 8)
 	lvb.add_child(_livery_row)
 
+	# Lobby Chat & Quick Emotes Strip
+	var chat_sep := HSeparator.new()
+	lvb.add_child(chat_sep)
+	lvb.add_child(UITheme.make_label(Localization.t("mp_chat_title"), 13, UITheme.COL_CYAN))
+
+	var chat_box := PanelContainer.new()
+	chat_box.custom_minimum_size = Vector2(0, 74)
+	chat_box.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.03, 0.05, 0.09, 0.85), UITheme.COL_BORDER, 8, 1, 8, 6))
+	lvb.add_child(chat_box)
+
+	_chat_log = VBoxContainer.new()
+	_chat_log.add_theme_constant_override("separation", 2)
+	chat_box.add_child(_chat_log)
+
+	var emote_row := HBoxContainer.new()
+	emote_row.add_theme_constant_override("separation", 4)
+	lvb.add_child(emote_row)
+	for ek in ["mp_emote_1", "mp_emote_2", "mp_emote_3", "mp_emote_4"]:
+		var eb := Button.new()
+		var etxt: String = Localization.t(ek)
+		eb.text = etxt
+		eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		eb.add_theme_font_size_override("font_size", 11)
+		UITheme.style_button(eb, false, UITheme.COL_GOLD)
+		var cap_e: String = etxt
+		eb.pressed.connect(func():
+			AudioManager.play_sfx("ui_click", -6.0)
+			NetworkManager.send_chat_message(cap_e, true)
+		)
+		emote_row.add_child(eb)
+
+	var chat_in_row := HBoxContainer.new()
+	chat_in_row.add_theme_constant_override("separation", 6)
+	lvb.add_child(chat_in_row)
+	_chat_input = LineEdit.new()
+	_chat_input.placeholder_text = Localization.t("mp_chat_placeholder")
+	_chat_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_chat_input.max_length = 80
+	var send_chat_fn := func():
+		var txt: String = _chat_input.text.strip_edges()
+		if not txt.is_empty():
+			NetworkManager.send_chat_message(txt, false)
+			_chat_input.text = ""
+	_chat_input.text_submitted.connect(func(_s: String): send_chat_fn.call())
+	chat_in_row.add_child(_chat_input)
+	var send_btn := Button.new()
+	send_btn.text = Localization.t("mp_chat_send")
+	UITheme.style_button(send_btn, false, UITheme.COL_CYAN)
+	send_btn.pressed.connect(send_chat_fn)
+	chat_in_row.add_child(send_btn)
+
 	# RIGHT COLUMN: Track & Match Settings + Action CTA
 	var right_panel := PanelContainer.new()
 	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -543,21 +601,43 @@ func _build_lobby_view() -> void:
 	cols.add_child(right_panel)
 
 	var rvb := VBoxContainer.new()
-	rvb.add_theme_constant_override("separation", 12)
+	rvb.add_theme_constant_override("separation", 8)
 	right_panel.add_child(rvb)
 
-	rvb.add_child(UITheme.make_label(Localization.t("setup_choose_track"), 16, UITheme.COL_CYAN))
-	_track_row = HBoxContainer.new()
-	_track_row.add_theme_constant_override("separation", 8)
+	rvb.add_child(UITheme.make_label(Localization.t("setup_choose_track"), 15, UITheme.COL_CYAN))
+	_track_row = GridContainer.new()
+	_track_row.columns = 3
+	_track_row.add_theme_constant_override("h_separation", 6)
+	_track_row.add_theme_constant_override("v_separation", 6)
 	rvb.add_child(_track_row)
 
 	var laps_hdr := HBoxContainer.new()
-	laps_hdr.add_theme_constant_override("separation", 12)
+	laps_hdr.add_theme_constant_override("separation", 10)
 	rvb.add_child(laps_hdr)
-	laps_hdr.add_child(UITheme.make_label(Localization.t("setup_laps") + ":", 14, UITheme.COL_TEXT))
+	laps_hdr.add_child(UITheme.make_label(Localization.t("setup_laps") + ":", 13, UITheme.COL_TEXT))
 	_laps_row = HBoxContainer.new()
-	_laps_row.add_theme_constant_override("separation", 6)
+	_laps_row.add_theme_constant_override("separation", 5)
 	laps_hdr.add_child(_laps_row)
+
+	var mode_hdr := HBoxContainer.new()
+	mode_hdr.add_theme_constant_override("separation", 10)
+	rvb.add_child(mode_hdr)
+	mode_hdr.add_child(UITheme.make_label(Localization.t("mp_mode_label") + ":", 13, UITheme.COL_TEXT))
+	_mp_mode_row = HBoxContainer.new()
+	_mp_mode_row.add_theme_constant_override("separation", 5)
+	mode_hdr.add_child(_mp_mode_row)
+
+	var w_hdr := HBoxContainer.new()
+	w_hdr.add_theme_constant_override("separation", 8)
+	rvb.add_child(w_hdr)
+	w_hdr.add_child(UITheme.make_label(Localization.t("setup_weather") + ":", 13, UITheme.COL_TEXT))
+	_weather_row = HBoxContainer.new()
+	_weather_row.add_theme_constant_override("separation", 4)
+	w_hdr.add_child(_weather_row)
+
+	var checks_row := HBoxContainer.new()
+	checks_row.add_theme_constant_override("separation", 12)
+	rvb.add_child(checks_row)
 
 	_ai_fill_check = CheckButton.new()
 	_ai_fill_check.text = Localization.t("mp_ai_fill")
@@ -572,7 +652,37 @@ func _build_lobby_view() -> void:
 				int(NetworkManager.lobby_settings["difficulty"])
 			)
 	)
-	rvb.add_child(_ai_fill_check)
+	checks_row.add_child(_ai_fill_check)
+
+	_mirror_check = CheckButton.new()
+	_mirror_check.text = Localization.t("mirror_badge")
+	_mirror_check.button_pressed = bool(NetworkManager.lobby_settings.get("mirror", false))
+	_mirror_check.disabled = not NetworkManager.is_host()
+	_mirror_check.toggled.connect(func(on: bool):
+		if NetworkManager.is_host():
+			NetworkManager.host_update_extra_settings(
+				str(NetworkManager.lobby_settings.get("weather", "clear")),
+				on,
+				str(NetworkManager.lobby_settings.get("mp_mode", "race")),
+				bool(NetworkManager.lobby_settings.get("stock_only", false))
+			)
+	)
+	checks_row.add_child(_mirror_check)
+
+	_stock_check = CheckButton.new()
+	_stock_check.text = Localization.t("mp_stock_cars")
+	_stock_check.button_pressed = bool(NetworkManager.lobby_settings.get("stock_only", false))
+	_stock_check.disabled = not NetworkManager.is_host()
+	_stock_check.toggled.connect(func(on: bool):
+		if NetworkManager.is_host():
+			NetworkManager.host_update_extra_settings(
+				str(NetworkManager.lobby_settings.get("weather", "clear")),
+				bool(NetworkManager.lobby_settings.get("mirror", false)),
+				str(NetworkManager.lobby_settings.get("mp_mode", "race")),
+				on
+			)
+	)
+	checks_row.add_child(_stock_check)
 
 	var diff_hdr := HBoxContainer.new()
 	diff_hdr.add_theme_constant_override("separation", 12)
@@ -795,7 +905,7 @@ func _refresh_lobby_ui() -> void:
 		var active: bool = (tid == sel_track)
 		var tb := Button.new()
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tb.custom_minimum_size = Vector2(0, 96)
+		tb.custom_minimum_size = Vector2(0, 74)
 		tb.disabled = not NetworkManager.is_host()
 		UITheme.style_button(tb, active, UITheme.COL_CYAN if active else UITheme.COL_PANEL_LIGHT)
 
@@ -810,7 +920,7 @@ func _refresh_lobby_ui() -> void:
 			img.texture = load(tpath) as Texture2D
 			img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-			img.custom_minimum_size = Vector2(0, 56)
+			img.custom_minimum_size = Vector2(0, 46)
 			img.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			inner.add_child(img)
 
@@ -849,6 +959,62 @@ func _refresh_lobby_ui() -> void:
 
 	if _ai_fill_check != null:
 		_ai_fill_check.set_pressed_no_signal(bool(NetworkManager.lobby_settings.get("ai_fill", true)))
+	if _mirror_check != null:
+		_mirror_check.set_pressed_no_signal(bool(NetworkManager.lobby_settings.get("mirror", false)))
+	if _stock_check != null:
+		_stock_check.set_pressed_no_signal(bool(NetworkManager.lobby_settings.get("stock_only", false)))
+
+	# Match Mode (Race / Elimination)
+	if _mp_mode_row != null:
+		for ch in _mp_mode_row.get_children():
+			ch.queue_free()
+		var cur_mm: String = str(NetworkManager.lobby_settings.get("mp_mode", "race"))
+		for pair in [["race", "mp_mode_race"], ["elimination", "mp_mode_elimination"]]:
+			var m_id: String = str(pair[0])
+			var mb := Button.new()
+			mb.text = Localization.t(str(pair[1]))
+			mb.custom_minimum_size = Vector2(106, 30)
+			mb.disabled = not NetworkManager.is_host()
+			UITheme.style_button(mb, m_id == cur_mm, UITheme.COL_ACCENT if m_id == cur_mm else UITheme.COL_PANEL_LIGHT)
+			var cap_m: String = m_id
+			mb.pressed.connect(func():
+				if NetworkManager.is_host():
+					AudioManager.play_sfx("ui_click", -5.0)
+					NetworkManager.host_update_extra_settings(
+						str(NetworkManager.lobby_settings.get("weather", "clear")),
+						bool(NetworkManager.lobby_settings.get("mirror", false)),
+						cap_m,
+						bool(NetworkManager.lobby_settings.get("stock_only", false))
+					)
+			)
+			_mp_mode_row.add_child(mb)
+
+	# Weather selector
+	if _weather_row != null:
+		for ch in _weather_row.get_children():
+			ch.queue_free()
+		var cur_w: String = str(NetworkManager.lobby_settings.get("weather", "clear"))
+		for wm in GameState.WEATHER_MODES:
+			var wb := Button.new()
+			wb.text = Localization.t("weather_" + wm)
+			wb.custom_minimum_size = Vector2(72, 28)
+			wb.add_theme_font_size_override("font_size", 12)
+			wb.disabled = not NetworkManager.is_host()
+			UITheme.style_button(wb, wm == cur_w, UITheme.COL_CYAN if wm == cur_w else UITheme.COL_PANEL_LIGHT)
+			var cap_w: String = wm
+			wb.pressed.connect(func():
+				if NetworkManager.is_host():
+					AudioManager.play_sfx("ui_click", -5.0)
+					NetworkManager.host_update_extra_settings(
+						cap_w,
+						bool(NetworkManager.lobby_settings.get("mirror", false)),
+						str(NetworkManager.lobby_settings.get("mp_mode", "race")),
+						bool(NetworkManager.lobby_settings.get("stock_only", false))
+					)
+			)
+			_weather_row.add_child(wb)
+
+	_rebuild_lobby_chat()
 
 	for ch in _diff_row.get_children():
 		ch.queue_free()
@@ -968,3 +1134,23 @@ func _on_session_disconnected(_reason: String) -> void:
 
 func _on_lobby_updated() -> void:
 	_refresh_lobby_ui()
+
+
+func _on_lobby_chat_received(_sender: String, _text: String, _is_emote: bool) -> void:
+	_rebuild_lobby_chat()
+
+
+func _rebuild_lobby_chat() -> void:
+	if _chat_log == null or not is_instance_valid(_chat_log):
+		return
+	for ch in _chat_log.get_children():
+		ch.queue_free()
+	var total: int = NetworkManager.chat_history.size()
+	var start_idx: int = maxi(0, total - 4)
+	for i in range(start_idx, total):
+		var e: Dictionary = NetworkManager.chat_history[i]
+		var lbl := Label.new()
+		lbl.text = "[%s] %s" % [str(e["sender"]), str(e["text"])]
+		lbl.add_theme_font_size_override("font_size", 12)
+		lbl.add_theme_color_override("font_color", UITheme.COL_GOLD if bool(e.get("is_emote", false)) else UITheme.COL_TEXT)
+		_chat_log.add_child(lbl)

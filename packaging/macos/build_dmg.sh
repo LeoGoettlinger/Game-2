@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="${1:-2.0.0}"
+VERSION="${1:-3.0.0}"
 INPUT_PATH="${2:-builds/macos/RacingLegends.zip}"
 OUT_DIR="${3:-dist}"
 
