@@ -264,10 +264,10 @@ func _run_multiplayer_tests() -> void:
 	var received_pin: String = ""
 	var approved_seen: bool = false
 	var hello_sent: bool = false
-	var telem_received: bool = false
+	var telem_box: Dictionary = {"ok": false}
 	var telem_cb := func(pid: String, payload: Dictionary):
 		if not pid.is_empty() and payload.has("p"):
-			telem_received = true
+			telem_box["ok"] = true
 	NetworkManager.remote_telemetry_received.connect(telem_cb)
 
 	# Pump connection & wait for 4-digit PIN assigned to connecting client
@@ -320,9 +320,9 @@ func _run_multiplayer_tests() -> void:
 		for _k in range(30):
 			test_ws.poll()
 			await get_tree().process_frame
-			if telem_received:
+			if bool(telem_box["ok"]):
 				break
-		_assert(telem_received, "Host did not receive live race telemetry packet from verified peer")
+		_assert(bool(telem_box["ok"]), "Host did not receive live race telemetry packet from verified peer")
 
 	NetworkManager.remote_telemetry_received.disconnect(telem_cb)
 	test_ws.close(1000, "test done")
