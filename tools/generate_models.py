@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-APEX HORIZON — Procedural 3D glTF 2.0 (.glb) Model Generator
+RACING LEGENDS — Procedural 3D glTF 2.0 (.glb) Model Generator
 Builds sculpted multi-material 3D vehicles, racing wheels, and biome scenery props.
 Godot 4 coordinate system: Right-Handed Y-Up, -Z = Forward, +X = Right.
 """
@@ -292,7 +292,7 @@ def export_glb(parts: list, filepath: str):
         bin_blob.append(0)
 
     gltf = {
-        "asset": {"version": "2.0", "generator": "APEX HORIZON Procedural 3D Builder"},
+        "asset": {"version": "2.0", "generator": "RACING LEGENDS Procedural 3D Builder"},
         "scene": 0,
         "scenes": [{"name": "Root", "nodes": list(range(len(nodes)))}],
         "nodes": nodes,

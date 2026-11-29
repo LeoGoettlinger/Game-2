@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-APEX HORIZON — Procedural Audio & Music Synthesizer
+RACING LEGENDS — Procedural Audio & Music Synthesizer
 Generates seamless looping engine audio, arcade racing SFX, and 4 original
 synthwave/electronic racing soundtrack loops as 16-bit PCM WAV files.
 """

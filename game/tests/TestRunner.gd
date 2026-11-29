@@ -1,5 +1,5 @@
 extends Node
-## Automated Headless Integration & Unit Test Suite for APEX HORIZON.
+## Automated Headless Integration & Unit Test Suite for RACING LEGENDS.
 ## Run via: godot --headless --path game res://tests/TestScene.tscn
 
 var _passed: int = 0
@@ -8,7 +8,7 @@ var _errors: Array[String] = []
 
 
 func _ready() -> void:
-	print("=== APEX HORIZON AUTOMATED TEST SUITE ===")
+	print("=== RACING LEGENDS AUTOMATED TEST SUITE ===")
 	_run_data_tests()
 	_run_localization_tests()
 	_run_spline_tests()

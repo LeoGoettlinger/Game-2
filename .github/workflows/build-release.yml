@@ -119,50 +119,50 @@ jobs:
         run: |
           mkdir -p builds/linux dist
           timeout 180 godot --headless --path game --import --quit
-          timeout 180 godot --headless --path game --export-release "Linux" ../builds/linux/ApexHorizon.x86_64
-          chmod +x builds/linux/ApexHorizon.x86_64
+          timeout 180 godot --headless --path game --export-release "Linux" ../builds/linux/RacingLegends.x86_64
+          chmod +x builds/linux/RacingLegends.x86_64
           curl -fsSL "https://github.com/cloudflare/cloudflared/releases/download/${CLOUDFLARED_VERSION}/cloudflared-linux-amd64" -o builds/linux/cloudflared
           chmod +x builds/linux/cloudflared
-          ls -lh builds/linux/ApexHorizon.x86_64 builds/linux/cloudflared
+          ls -lh builds/linux/RacingLegends.x86_64 builds/linux/cloudflared
 
       - name: Build Debian Package (.deb)
         run: |
           chmod +x packaging/linux/build_deb.sh
-          ./packaging/linux/build_deb.sh "${{ needs.determine-version.outputs.version }}" builds/linux/ApexHorizon.x86_64 dist
+          ./packaging/linux/build_deb.sh "${{ needs.determine-version.outputs.version }}" builds/linux/RacingLegends.x86_64 dist
 
       - name: Build Portable AppImage (.AppImage)
         run: |
           curl -fsSL "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage" -o /tmp/appimagetool
           chmod +x /tmp/appimagetool
           chmod +x packaging/linux/build_appimage.sh
-          ./packaging/linux/build_appimage.sh "${{ needs.determine-version.outputs.version }}" builds/linux/ApexHorizon.x86_64 dist /tmp/appimagetool
+          ./packaging/linux/build_appimage.sh "${{ needs.determine-version.outputs.version }}" builds/linux/RacingLegends.x86_64 dist /tmp/appimagetool
 
       - name: Build Single-File Flatpak Bundle (.flatpak)
         run: |
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak install --user -y --noninteractive flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
-          flatpak-builder --user --force-clean --repo=flatpak-repo flatpak-build packaging/linux/com.apexhorizon.ApexHorizon.yml
-          flatpak build-bundle flatpak-repo "dist/ApexHorizon-${{ needs.determine-version.outputs.version }}-linux-x86_64.flatpak" com.apexhorizon.ApexHorizon
+          flatpak-builder --user --force-clean --repo=flatpak-repo flatpak-build packaging/linux/com.racinglegends.RacingLegends.yml
+          flatpak build-bundle flatpak-repo "dist/RacingLegends-${{ needs.determine-version.outputs.version }}-linux-x86_64.flatpak" com.racinglegends.RacingLegends
           ls -lh dist/
 
       - name: Upload Linux DEB Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ApexHorizon-Linux-DEB
+          name: RacingLegends-Linux-DEB
           path: dist/*.deb
           if-no-files-found: error
 
       - name: Upload Linux AppImage Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ApexHorizon-Linux-AppImage
+          name: RacingLegends-Linux-AppImage
           path: dist/*.AppImage
           if-no-files-found: error
 
       - name: Upload Linux Flatpak Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ApexHorizon-Linux-Flatpak
+          name: RacingLegends-Linux-Flatpak
           path: dist/*.flatpak
           if-no-files-found: error
 
@@ -193,7 +193,7 @@ jobs:
           Expand-Archive -Path "$env:TEMP\templates.zip" -DestinationPath "$env:TEMP\templates" -Force
           Copy-Item -Path "$env:TEMP\templates\templates\*" -Destination $tplDir -Recurse -Force
 
-          # Install rcedit so Godot embeds icon.ico and Windows metadata into ApexHorizon.exe
+          # Install rcedit so Godot embeds icon.ico and Windows metadata into RacingLegends.exe
           $rceditPath = Join-Path $godotDir "rcedit-x64.exe"
           Invoke-WebRequest -Uri "https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe" -OutFile $rceditPath
           $rceditEscaped = $rceditPath.Replace("\", "/")
@@ -210,12 +210,12 @@ jobs:
           $ver = "${{ needs.determine-version.outputs.version }}"
           New-Item -ItemType Directory -Force -Path "builds\windows", "dist" | Out-Null
           & $env:GODOT_EXE --headless --path game --import --quit
-          & $env:GODOT_EXE --headless --path game --export-release "Windows Desktop" "../builds/windows/ApexHorizon.exe"
-          if (-not (Test-Path "builds\windows\ApexHorizon.exe")) {
+          & $env:GODOT_EXE --headless --path game --export-release "Windows Desktop" "../builds/windows/RacingLegends.exe"
+          if (-not (Test-Path "builds\windows\RacingLegends.exe")) {
             throw "Windows EXE export failed!"
           }
-          Copy-Item "builds\windows\ApexHorizon.exe" "dist\ApexHorizon-${ver}-windows-x86_64.exe"
-          Get-Item "dist\ApexHorizon-${ver}-windows-x86_64.exe"
+          Copy-Item "builds\windows\RacingLegends.exe" "dist\RacingLegends-${ver}-windows-x86_64.exe"
+          Get-Item "dist\RacingLegends-${ver}-windows-x86_64.exe"
 
       - name: Build Windows Installer (.msi) with WiX Toolset v5
         shell: pwsh
@@ -226,25 +226,25 @@ jobs:
           dotnet tool install --global wix --version 5.0.2
           $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
           wix --version
-          wix build packaging\windows\ApexHorizon.wxs `
+          wix build packaging\windows\RacingLegends.wxs `
             -arch x64 `
             -d "ProductVersion=${ver}.0" `
-            -d "GameExePath=builds\windows\ApexHorizon.exe" `
+            -d "GameExePath=builds\windows\RacingLegends.exe" `
             -d "CloudflaredExePath=builds\windows\cloudflared.exe" `
-            -o "dist\ApexHorizon-${ver}-windows-x86_64.msi"
-          Get-Item "dist\ApexHorizon-${ver}-windows-x86_64.msi"
+            -o "dist\RacingLegends-${ver}-windows-x86_64.msi"
+          Get-Item "dist\RacingLegends-${ver}-windows-x86_64.msi"
 
       - name: Upload Windows Portable EXE Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ApexHorizon-Windows-EXE
+          name: RacingLegends-Windows-EXE
           path: dist/*.exe
           if-no-files-found: error
 
       - name: Upload Windows MSI Installer Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ApexHorizon-Windows-MSI
+          name: RacingLegends-Windows-MSI
           path: dist/*.msi
           if-no-files-found: error
 
@@ -279,10 +279,10 @@ jobs:
             exit $RC1
           fi
 
-          "$GODOT_BIN" --headless --path game --export-release "macOS" "../builds/macos/ApexHorizon.zip" > /tmp/macos_export.log 2>&1
+          "$GODOT_BIN" --headless --path game --export-release "macOS" "../builds/macos/RacingLegends.zip" > /tmp/macos_export.log 2>&1
           RC2=$?
           cat /tmp/macos_export.log
-          if [ $RC2 -ne 0 ] || [ ! -f "builds/macos/ApexHorizon.zip" ]; then
+          if [ $RC2 -ne 0 ] || [ ! -f "builds/macos/RacingLegends.zip" ]; then
             ERR_SUMMARY=$(tail -n 35 /tmp/macos_export.log | tr '\n' ' | ' | cut -c1-1500)
             echo "::error::EXPORT_FAIL (rc=$RC2): $ERR_SUMMARY"
             exit 1
@@ -299,7 +299,7 @@ jobs:
           file builds/macos/cloudflared
 
           chmod +x packaging/macos/build_dmg.sh
-          ./packaging/macos/build_dmg.sh "${{ needs.determine-version.outputs.version }}" builds/macos/ApexHorizon.zip dist > /tmp/macos_dmg.log 2>&1
+          ./packaging/macos/build_dmg.sh "${{ needs.determine-version.outputs.version }}" builds/macos/RacingLegends.zip dist > /tmp/macos_dmg.log 2>&1
           RC3=$?
           cat /tmp/macos_dmg.log
           if [ $RC3 -ne 0 ]; then
@@ -311,7 +311,7 @@ jobs:
       - name: Upload macOS DMG Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ApexHorizon-macOS-DMG
+          name: RacingLegends-macOS-DMG
           path: dist/*.dmg
           if-no-files-found: error
 
@@ -345,7 +345,7 @@ jobs:
           cat SHA256SUMS.txt
 
           {
-            echo "## Apex Horizon v${{ needs.determine-version.outputs.version }} — Download Packages"
+            echo "## Racing Legends v${{ needs.determine-version.outputs.version }} — Download Packages"
             echo ""
             echo "| Platform | Format | File | Size |"
             echo "|---|---|---|---|"
@@ -368,7 +368,7 @@ jobs:
       - name: Upload Combined All-Platforms Bundle
         uses: actions/upload-artifact@v4
         with:
-          name: ApexHorizon-All-Platforms-v${{ needs.determine-version.outputs.version }}
+          name: RacingLegends-All-Platforms-v${{ needs.determine-version.outputs.version }}
           path: release_staging/*
           retention-days: 90
 
@@ -383,6 +383,6 @@ jobs:
             gh release upload "$TAG" release_staging/* --clobber
           else
             gh release create "$TAG" release_staging/* \
-              --title "Apex Horizon v${VER}" \
-              --notes "Cross-platform desktop release of **Apex Horizon** (Godot 4 3D Arcade Drift & Circuit Racer). Includes macOS Universal DMG, Linux Flatpak/DEB/AppImage, and Windows Portable EXE & MSI Installer."
+              --title "Racing Legends v${VER}" \
+              --notes "Cross-platform desktop release of **Racing Legends** (Godot 4 3D Arcade Drift & Circuit Racer with Online Multiplayer via Cloudflare Quick Tunnels + 4-digit Host PIN). Includes macOS Universal DMG, Linux Flatpak/DEB/AppImage, and Windows Portable EXE & MSI Installer."
           fi

@@ -43,7 +43,7 @@ signal return_to_lobby_received()
 
 var mode: Mode = Mode.OFFLINE
 var local_peer_id: String = ""
-var local_name: String = "APEX DRIVER"
+var local_name: String = "LEGEND DRIVER"
 var local_car_id: String = "solaris_gt"
 var local_livery: int = 0
 var local_ready: bool = false
@@ -258,7 +258,8 @@ func _find_cloudflared_binary() -> String:
 	]
 	if not is_win:
 		candidates.append("/app/bin/cloudflared")
-		candidates.append("/usr/lib/apex-horizon/cloudflared")
+		candidates.append("/opt/racing-legends/cloudflared")
+		candidates.append("/usr/lib/racing-legends/cloudflared")
 		candidates.append("/usr/local/bin/cloudflared")
 		candidates.append("/usr/bin/cloudflared")
 		candidates.append("/opt/homebrew/bin/cloudflared")

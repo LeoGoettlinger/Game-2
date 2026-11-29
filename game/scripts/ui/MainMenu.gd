@@ -93,8 +93,8 @@ func _build_ui() -> void:
 	_home_panel.add_child(home_vb)
 
 	var title_lbl := Label.new()
-	title_lbl.text = "APEX HORIZON"
-	title_lbl.add_theme_font_size_override("font_size", 42)
+	title_lbl.text = "RACING LEGENDS"
+	title_lbl.add_theme_font_size_override("font_size", 38)
 	title_lbl.add_theme_color_override("font_color", Color.WHITE)
 	home_vb.add_child(title_lbl)
 

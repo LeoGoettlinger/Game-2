@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-APEX HORIZON — Fast Static Project Validator
+RACING LEGENDS — Fast Static Project Validator
 Verifies JSON schemas, referenced res:// assets, EN/DE localization key parity,
 GLB/WAV/PNG/ICO/ICNS integrity, and packaging configs before Godot runs.
 """

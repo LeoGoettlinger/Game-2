@@ -1,29 +1,29 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package
-    Name="Apex Horizon"
-    Manufacturer="Apex Horizon Studios"
+    Name="Racing Legends"
+    Manufacturer="Racing Legends Studios"
     Version="$(var.ProductVersion)"
     UpgradeCode="D4E7B6A1-8C39-4E5F-92B4-51C8A7F3E201"
     Scope="perMachine">
 
-    <MajorUpgrade DowngradeErrorMessage="A newer version of Apex Horizon is already installed." />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Racing Legends is already installed." />
     <MediaTemplate EmbedCab="yes" />
 
-    <Icon Id="ApexHorizonIcon.ico" SourceFile="packaging\icons\icon.ico" />
-    <Property Id="ARPPRODUCTICON" Value="ApexHorizonIcon.ico" />
+    <Icon Id="RacingLegendsIcon.ico" SourceFile="packaging\icons\icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="RacingLegendsIcon.ico" />
     <Property Id="ARPHELPLINK" Value="https://github.com/LeoGoettlinger/Game-2" />
 
     <StandardDirectory Id="ProgramFiles6432Folder">
-      <Directory Id="INSTALLFOLDER" Name="Apex Horizon" />
+      <Directory Id="INSTALLFOLDER" Name="Racing Legends" />
     </StandardDirectory>
 
     <StandardDirectory Id="ProgramMenuFolder">
-      <Directory Id="ApplicationProgramsFolder" Name="Apex Horizon" />
+      <Directory Id="ApplicationProgramsFolder" Name="Racing Legends" />
     </StandardDirectory>
 
     <StandardDirectory Id="DesktopFolder" />
 
-    <Feature Id="MainApplication" Title="Apex Horizon" Level="1">
+    <Feature Id="MainApplication" Title="Racing Legends" Level="1">
       <ComponentGroupRef Id="ProductComponents" />
       <ComponentRef Id="ApplicationShortcut" />
       <ComponentRef Id="DesktopShortcut" />
@@ -31,7 +31,7 @@
 
     <ComponentGroup Id="ProductComponents" Directory="INSTALLFOLDER">
       <Component Id="MainExecutable" Guid="B8A1F5E2-4D9C-42A1-8F3E-91D2C6E4A702" Bitness="always64">
-        <File Id="ApexHorizonExe" Source="$(var.GameExePath)" Name="ApexHorizon.exe" KeyPath="yes" />
+        <File Id="RacingLegendsExe" Source="$(var.GameExePath)" Name="RacingLegends.exe" KeyPath="yes" />
       </Component>
       <Component Id="CloudflaredBinary" Guid="A7D2E4C9-3F8B-45A2-9E1D-74C5B8F2D605" Bitness="always64">
         <File Id="CloudflaredExe" Source="$(var.CloudflaredExePath)" Name="cloudflared.exe" KeyPath="yes" />
@@ -41,24 +41,24 @@
     <Component Id="ApplicationShortcut" Directory="ApplicationProgramsFolder" Guid="C9F2A6B3-5E1D-43B2-9A4F-02E3D7F5B803">
       <Shortcut
         Id="StartMenuShortcut"
-        Name="Apex Horizon"
+        Name="Racing Legends"
         Description="Stylized 3D Arcade Drift &amp; Circuit Racing Game"
-        Target="[INSTALLFOLDER]ApexHorizon.exe"
+        Target="[INSTALLFOLDER]RacingLegends.exe"
         WorkingDirectory="INSTALLFOLDER"
-        Icon="ApexHorizonIcon.ico" />
+        Icon="RacingLegendsIcon.ico" />
       <RemoveFolder Id="RemoveProgramsFolder" Directory="ApplicationProgramsFolder" On="uninstall" />
-      <RegistryValue Root="HKCU" Key="Software\ApexHorizonStudios\ApexHorizon" Name="installed" Type="integer" Value="1" KeyPath="yes" />
+      <RegistryValue Root="HKCU" Key="Software\RacingLegendsStudios\RacingLegends" Name="installed" Type="integer" Value="1" KeyPath="yes" />
     </Component>
 
     <Component Id="DesktopShortcut" Directory="DesktopFolder" Guid="E1A3B7C4-6F2E-44C3-AB50-13F4E8A6C904">
       <Shortcut
         Id="DesktopShortcutLink"
-        Name="Apex Horizon"
+        Name="Racing Legends"
         Description="Stylized 3D Arcade Drift &amp; Circuit Racing Game"
-        Target="[INSTALLFOLDER]ApexHorizon.exe"
+        Target="[INSTALLFOLDER]RacingLegends.exe"
         WorkingDirectory="INSTALLFOLDER"
-        Icon="ApexHorizonIcon.ico" />
-      <RegistryValue Root="HKCU" Key="Software\ApexHorizonStudios\ApexHorizon" Name="desktop_shortcut" Type="integer" Value="1" KeyPath="yes" />
+        Icon="RacingLegendsIcon.ico" />
+      <RegistryValue Root="HKCU" Key="Software\RacingLegendsStudios\RacingLegends" Name="desktop_shortcut" Type="integer" Value="1" KeyPath="yes" />
     </Component>
   </Package>
 </Wix>

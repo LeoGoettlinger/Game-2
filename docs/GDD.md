@@ -1,4 +1,4 @@
-# APEX HORIZON — Game Design Document (GDD)
+# RACING LEGENDS — Game Design Document (GDD)
 
 > Structured according to the `game-dev` & `game-from-zero` development methodology.
 
@@ -6,7 +6,7 @@
 
 ## 1. Core Concept
 
-- **Title**: APEX HORIZON
+- **Title**: RACING LEGENDS
 - **Elevator Pitch**: A vibrant, stylized 3D arcade-drift circuit racer built in Godot 4 where players master high-speed drift-to-boost cornering, slipstreaming, and nitro management across four iconic global biomes.
 - **Genre**: Stylized 3D Arcade Racing / Drift Circuit Racer
 - **USP (Unique Selling Points)**:

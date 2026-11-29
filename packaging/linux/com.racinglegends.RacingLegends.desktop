@@ -1,12 +1,12 @@
 [Desktop Entry]
 Type=Application
-Name=Apex Horizon
+Name=Racing Legends
 GenericName=3D Arcade Racing Game
 Comment=Stylized 3D Arcade Drift & Circuit Racing Game built with Godot 4
-Exec=apex-horizon
-Icon=com.apexhorizon.ApexHorizon
+Exec=racing-legends
+Icon=com.racinglegends.RacingLegends
 Terminal=false
 Categories=Game;SportsGame;ArcadeGame;
-Keywords=racing;car;drift;arcade;godot;
+Keywords=racing;car;drift;arcade;godot;multiplayer;
 StartupNotify=true
-StartupWMClass=Apex Horizon
+StartupWMClass=Racing Legends

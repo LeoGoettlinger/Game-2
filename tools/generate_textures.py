@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-APEX HORIZON — Procedural Texture & Platform Icon Generator
+RACING LEGENDS — Procedural Texture & Platform Icon Generator
 Generates seamless 3D track/world textures, particle sprites, banners,
 and properly formatted multi-platform icons (PNG, ICO, ICNS).
 """
@@ -219,10 +219,10 @@ def make_start_banner():
     draw.rectangle([128, h - 22, w - 128, h], fill=(235, 38, 52))
     # Bold geometric stripes & title text
     try:
-        font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 88)
+        font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 76)
     except Exception:
         font = ImageFont.load_default()
-    text = "APEX HORIZON"
+    text = "RACING LEGENDS"
     bbox = draw.textbbox((0, 0), text, font=font)
     tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
     draw.text(((w - tw) // 2 + 4, (h - th) // 2 - 4), text, fill=(235, 45, 65), font=font)

@@ -1,4 +1,4 @@
-# APEX HORIZON
+# RACING LEGENDS
 
 **Stylized 3D Arcade Drift & Circuit Racing Game** built with **Godot 4**.
 
@@ -16,7 +16,7 @@ Every single 3D model, texture, icon, sound effect, and synthwave racing music t
 - **5 Handcrafted 3D Vehicles** (`SOLARIS GT`, `KAZE DRIFTER`, `TITAN V8`, `AERO VECTOR`, `APEX PROTOTYPE`) with contact drop shadows, night neon underglow, gear-shift exhaust backfire flames, rotating/steering 3D wheels, suspension body roll & pitch, floating 3D driver nameplates, brake lights, drift smoke, tiered sparks, and 5 selectable paint liveries + interactive **Rev Engine** sound/flame test in the **3D Showroom Garage**.
 - **3-Tier Drift-to-Boost, Perfect Launch Start-Line Boost, Live 4-Sector Split Timers, Overtake Callouts, Nitro Afterburner & Slipstream Drafting** running on a crisp 60Hz arcade-sim physics core.
 - **Online Multiplayer (Zero Port-Forwarding via Cloudflare Quick Tunnels + 4-Digit Host PIN)**:
-  - **Hosten**: Click **Hosten / Host** — Apex Horizon starts a local WebSocket server and automatically opens a Cloudflare Quick Tunnel (`cloudflared`) in the background, displaying **only the clean middle room slug** (e.g. `myapp123`, copyable with 1 click).
+  - **Hosten**: Click **Hosten / Host** — Racing Legends starts a local WebSocket server and automatically opens a Cloudflare Quick Tunnel (`cloudflared`) in the background, displaying **only the clean middle room slug** (e.g. `myapp123`, copyable with 1 click).
   - **Connecten**: Friends enter **only that short slug** (if someone pastes `https://myapp123.trycloudflare.com`, the game automatically strips `https://` and `.trycloudflare.com` and connects securely over WSS); the joining player immediately sees a **4-digit verification code** on screen.
   - **Bestätigung beim Host**: The Host receives an instant join-request prompt, types the joining player's 4-digit code — **verified & connected immediately!** Supports up to 6 racers (online friends + optional AI grid fill), live ping display, car/livery selection, and synchronized start-line countdowns.
   - All desktop installers (`.dmg`, `.flatpak`, `.deb`, `.AppImage`, `.msi`) bundle official `cloudflared` out of the box (and portable `.exe` auto-downloads it on first Host click).
@@ -47,16 +47,16 @@ Every single 3D model, texture, icon, sound effect, and synthwave racing music t
 
 ## Downloads (All 6 Desktop Formats via GitHub Actions)
 
-The workflow `.github/workflows/build-release.yml` automatically tests, compiles, and packages **Apex Horizon** for all major desktop platforms:
+The workflow `.github/workflows/build-release.yml` automatically tests, compiles, and packages **Racing Legends** for all major desktop platforms:
 
 | Platform | Package Format | How to Install / Run |
 |---|---|---|
-| **macOS** (Apple Silicon & Intel) | `.dmg` | Open `.dmg`, drag **Apex Horizon.app** to **Applications** |
-| **Linux** (Universal) | `.flatpak` | `flatpak install ApexHorizon-*.flatpak && flatpak run com.apexhorizon.ApexHorizon` |
-| **Linux** (Debian / Ubuntu) | `.deb` | `sudo apt install ./ApexHorizon-*-linux-amd64.deb` then run `apex-horizon` |
-| **Linux** (Portable) | `.AppImage` | `chmod +x ApexHorizon-*.AppImage && ./ApexHorizon-*.AppImage` |
-| **Windows 64-bit** (Portable) | `.exe` | Double-click `ApexHorizon-*-windows-x86_64.exe` directly |
-| **Windows 64-bit** (Installer) | `.msi` | Double-click `ApexHorizon-*-windows-x86_64.msi` for Start Menu & Desktop setup |
+| **macOS** (Apple Silicon & Intel) | `.dmg` | Open `.dmg`, drag **Racing Legends.app** to **Applications** |
+| **Linux** (Universal) | `.flatpak` | `flatpak install RacingLegends-*.flatpak && flatpak run com.racinglegends.RacingLegends` |
+| **Linux** (Debian / Ubuntu) | `.deb` | `sudo apt install ./RacingLegends-*-linux-amd64.deb` then run `racing-legends` |
+| **Linux** (Portable) | `.AppImage` | `chmod +x RacingLegends-*.AppImage && ./RacingLegends-*.AppImage` |
+| **Windows 64-bit** (Portable) | `.exe` | Double-click `RacingLegends-*-windows-x86_64.exe` directly |
+| **Windows 64-bit** (Installer) | `.msi` | Double-click `RacingLegends-*-windows-x86_64.msi` for Start Menu & Desktop setup |
 
 All 6 packages (plus `SHA256SUMS.txt`) are downloadable from the **Artifacts** tab of every **Build & Package All Platforms** workflow run — and automatically attached to **GitHub Releases** whenever a `v*` tag is pushed or **Run workflow** is triggered with `create_release: true`.
 

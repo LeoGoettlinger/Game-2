@@ -1,0 +1,46 @@
+app-id: com.racinglegends.RacingLegends
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+command: racing-legends
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --socket=pulseaudio
+  - --device=dri
+  - --device=all
+  - --env=GODOT_SILENCE_ROOT_WARNING=1
+modules:
+  - name: racing-legends
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 RacingLegends.x86_64 /app/bin/RacingLegends.x86_64
+      - install -Dm755 cloudflared /app/bin/cloudflared
+      - |
+        cat << 'EOF' > /app/bin/racing-legends
+        #!/bin/sh
+        exec /app/bin/RacingLegends.x86_64 "$@"
+        EOF
+      - chmod 755 /app/bin/racing-legends
+      - install -Dm644 com.racinglegends.RacingLegends.desktop /app/share/applications/com.racinglegends.RacingLegends.desktop
+      - install -Dm644 com.racinglegends.RacingLegends.metainfo.xml /app/share/metainfo/com.racinglegends.RacingLegends.metainfo.xml
+      - install -Dm644 icon_512.png /app/share/icons/hicolor/512x512/apps/com.racinglegends.RacingLegends.png
+      - install -Dm644 icon_256.png /app/share/icons/hicolor/256x256/apps/com.racinglegends.RacingLegends.png
+      - install -Dm644 icon_128.png /app/share/icons/hicolor/128x128/apps/com.racinglegends.RacingLegends.png
+    sources:
+      - type: file
+        path: ../../builds/linux/RacingLegends.x86_64
+      - type: file
+        path: ../../builds/linux/cloudflared
+      - type: file
+        path: com.racinglegends.RacingLegends.desktop
+      - type: file
+        path: com.racinglegends.RacingLegends.metainfo.xml
+      - type: file
+        path: ../icons/icon_512.png
+      - type: file
+        path: ../icons/icon_256.png
+      - type: file
+        path: ../icons/icon_128.png

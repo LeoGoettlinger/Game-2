@@ -1,8 +1,8 @@
-# APEX HORIZON — Technical Design Document
+# RACING LEGENDS — Technical Design Document
 
 ## 1. Architecture Overview
 
-APEX HORIZON uses a decoupled, data-driven Godot 4 architecture following the patterns in `SKILL.md` and `SKILL (1).md`:
+RACING LEGENDS uses a decoupled, data-driven Godot 4 architecture following the patterns in `SKILL.md` and `SKILL (1).md`:
 
 ```
 Autoload Singletons
