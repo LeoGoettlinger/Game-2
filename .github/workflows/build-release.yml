@@ -379,10 +379,38 @@ jobs:
         run: |
           TAG="${{ needs.determine-version.outputs.tag }}"
           VER="${{ needs.determine-version.outputs.version }}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" release_staging/* --clobber
+          REPO="${{ github.repository }}"
+          cat > /tmp/release_notes.md <<'EOF'
+          # Racing Legends v3.0.0 — Mega-Update
+
+          Cross-platform stylized 3D Arcade Drift & Circuit Racing Game built with **Godot 4**.
+
+          ## Highlights in v3.0.0
+          - **6 3D Circuits (+ Mirror ⇄ Layouts)**: Coastal Sunset, Alpine Pass, **Sakura Harbor (NEW)**, Canyon Rush, Neon Metro, and **Volcano Caldera (NEW)** — plus an expanded **6-Round Grand Prix Championship**.
+          - **5 Handcrafted 3D Vehicles + 4×3 Garage Tuning Upgrades**: Upgrade Engine, Turbo, Handling, and Drift Kit up to Level 3 with Career Credits, live stat bars, 5 paint liveries & interactive Rev Engine test.
+          - **Dynamic Weather System**: Race in **Clear**, **Rain** (wet glossy asphalt, rain streaks, tire mist spray & wet grip), **Snow**, or **Fog** on any circuit.
+          - **New Modes**: **Elimination / Knockout** (Singleplayer & Online) and **Drift Attack** (90-second combo challenge with `×1`–`×5` multipliers & medals).
+          - **Pro-Motorsport HUD & 10 Achievements**: F1-style live standings tower, rear rival proximity arrows, finish-line slow-motion + victory confetti + cinematic orbit camera, and 10 unlockable achievements with Credit rewards.
+          - **Online Multiplayer (Cloudflare Quick Tunnels + 4-Digit Host PIN)**: Zero port-forwarding, bundled `cloudflared`, Race & Elimination modes, Weather & Mirror sync, **Fair Stock Cars** toggle, **Lobby & In-Race Chat / Quick Emotes (`1`–`4`)**, and **Live Spectator Camera (`C`)**.
+          - **EN / DE Localization** & full Keyboard + Gamepad support.
+
+          ## Downloads
+          - **macOS (Apple Silicon & Intel)**: `RacingLegends-3.0.0-macos-universal.dmg`
+          - **Windows 64-bit Installer**: `RacingLegends-3.0.0-windows-x86_64.msi`
+          - **Windows 64-bit Portable**: `RacingLegends-3.0.0-windows-x86_64.exe`
+          - **Linux Universal (Flatpak)**: `RacingLegends-3.0.0-linux-x86_64.flatpak`
+          - **Linux Debian/Ubuntu (DEB)**: `RacingLegends-3.0.0-linux-amd64.deb`
+          - **Linux Portable (AppImage)**: `RacingLegends-3.0.0-linux-x86_64.AppImage`
+          - **Checksums**: `SHA256SUMS.txt`
+          EOF
+
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" release_staging/* --repo "$REPO" --clobber
+            gh release edit "$TAG" --repo "$REPO" --title "Racing Legends v${VER}" --notes-file /tmp/release_notes.md
           else
             gh release create "$TAG" release_staging/* \
+              --repo "$REPO" \
+              --target "${{ github.sha }}" \
               --title "Racing Legends v${VER}" \
-              --notes "Cross-platform desktop release of **Racing Legends** (Godot 4 3D Arcade Drift & Circuit Racer with Online Multiplayer via Cloudflare Quick Tunnels + 4-digit Host PIN). Includes macOS Universal DMG, Linux Flatpak/DEB/AppImage, and Windows Portable EXE & MSI Installer."
+              --notes-file /tmp/release_notes.md
           fi

@@ -1,31 +1,84 @@
-# RACING LEGENDS
+<p align="center">
+  <img src="game/assets/ui/title_bg.png" alt="Racing Legends Banner" width="100%" />
+</p>
 
-**Stylized 3D Arcade Drift & Circuit Racing Game** built with **Godot 4**.
+<h1 align="center">RACING LEGENDS</h1>
 
-Every single 3D model, texture, icon, sound effect, and synthwave racing music track in this repository is 100% originally created and bundled via reproducible pipelines (`tools/`).
+<p align="center">
+  <strong>Stylized 3D Arcade Drift &amp; Circuit Racing Game built with Godot 4</strong><br/>
+  6 Circuits (Normal &amp; Mirror) • 5 Tunable 3D Cars • Dynamic Weather • Elimination &amp; Drift Attack • Zero-Port-Forwarding Online Multiplayer
+</p>
+
+<p align="center">
+  <a href="https://github.com/LeoGoettlinger/Game-2/releases/latest">
+    <img src="https://img.shields.io/badge/Release-v3.0.0-ff4b2b?style=for-the-badge" alt="Release v3.0.0" />
+  </a>
+  <img src="https://img.shields.io/badge/Engine-Godot%204.4.1-478cbf?style=for-the-badge" alt="Godot 4.4.1" />
+  <img src="https://img.shields.io/badge/Platforms-macOS%20%7C%20Linux%20%7C%20Windows-00d4ff?style=for-the-badge" alt="Platforms" />
+  <img src="https://img.shields.io/badge/Tests-149%20Passing-22c55e?style=for-the-badge" alt="149 Tests Passing" />
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-fbbf24?style=for-the-badge" alt="MIT License" />
+  </a>
+</p>
 
 ---
 
-## Features (v3.0.0 Mega-Update)
+## Download & Play
 
-- **6 Iconic 3D Circuits** (all playable in **Normal** and **Mirror ⇄** layouts!) with elevation changes, banked corners, automatic sharp-turn chevron signage, and glowing boost pads:
-  1. **Coastal Sunset** — Golden-hour coastal highway with palm trees, ocean sailboats & flowing sweepers
-  2. **Alpine Pass** — Bavarian mountain circuit with dramatic elevation climbs, snow-dusted pines, chalets & hairpins
-  3. **Sakura Harbor** *(NEW)* — Spring Japanese waterfront framed by cherry blossom trees, floating pink sakura petals, crimson Torii gates & a coastal lighthouse
-  4. **Canyon Rush** — Red rock desert speedway with high-speed banked drift bowls & mesas
-  5. **Neon Metro** — Midnight cyberpunk expressway with glowing neon arches, skyscrapers & tight chicanes
-  6. **Volcano Caldera** *(NEW)* — Dramatic obsidian volcanic rim overlooking a pulsing molten lava lake, glowing obsidian arches & rising volcanic embers
-- **5 Handcrafted 3D Vehicles + 4×3 Garage Performance Tuning**: `SOLARIS GT`, `KAZE DRIFTER`, `TITAN V8`, `AERO VECTOR`, `APEX PROTOTYPE` — upgrade **Engine, Turbo, Handling & Drift Kit** up to Level 3 in the 3D Showroom Garage (with live stat bar updates, paint liveries & interactive **Rev Engine** flame test).
-- **Dynamic Weather System**: Race in **Clear**, **Rain** (wet glossy asphalt, rain streaks, tire mist spray & slicker wet grip), **Snow** (frosty surface & snowfall), or **Fog** on any circuit.
+Grab the ready-to-play desktop build for your OS from the **[Latest GitHub Release (v3.0.0)](https://github.com/LeoGoettlinger/Game-2/releases/latest)**:
+
+| Platform | Package Format | How to Install / Run |
+|---|---|---|
+| **macOS** (Apple Silicon & Intel) | `.dmg` | Open `RacingLegends-3.0.0-macos-universal.dmg`, drag **Racing Legends.app** to **Applications** |
+| **Windows 64-bit** (Installer) | `.msi` | Double-click `RacingLegends-3.0.0-windows-x86_64.msi` for Start Menu & Desktop setup |
+| **Windows 64-bit** (Portable) | `.exe` | Double-click `RacingLegends-3.0.0-windows-x86_64.exe` directly — no installation needed |
+| **Linux** (Universal) | `.flatpak` | `flatpak install RacingLegends-3.0.0-linux-x86_64.flatpak && flatpak run com.racinglegends.RacingLegends` |
+| **Linux** (Debian / Ubuntu) | `.deb` | `sudo apt install ./RacingLegends-3.0.0-linux-amd64.deb` then run `racing-legends` |
+| **Linux** (Portable) | `.AppImage` | `chmod +x RacingLegends-3.0.0-linux-x86_64.AppImage && ./RacingLegends-3.0.0-linux-x86_64.AppImage` |
+
+> Every desktop installer bundles official `cloudflared` for instant zero-config online hosting (and portable `.exe` auto-downloads it on first Host click). Verify downloads with `SHA256SUMS.txt`.
+
+---
+
+## Circuits (12 Layouts: 6 Circuits × Normal & Mirror ⇄)
+
+| Coastal Sunset | Alpine Pass | Sakura Harbor *(NEW)* |
+| :---: | :---: | :---: |
+| <img src="game/assets/textures/thumb_coastal.png" alt="Coastal Sunset" width="280" /> | <img src="game/assets/textures/thumb_alpine.png" alt="Alpine Pass" width="280" /> | <img src="game/assets/textures/thumb_sakura.png" alt="Sakura Harbor" width="280" /> |
+| Golden-hour coastal highway with palm trees, ocean sailboats & flowing sweepers | Bavarian mountain circuit with dramatic elevation climbs, chalets & hairpins | Japanese spring harbor framed by cherry blossoms, floating petals, Torii gates & lighthouse |
+
+| Canyon Rush | Neon Metro | Volcano Caldera *(NEW)* |
+| :---: | :---: | :---: |
+| <img src="game/assets/textures/thumb_canyon.png" alt="Canyon Rush" width="280" /> | <img src="game/assets/textures/thumb_neon.png" alt="Neon Metro" width="280" /> | <img src="game/assets/textures/thumb_volcano.png" alt="Volcano Caldera" width="280" /> |
+| Red rock desert speedway with high-speed banked drift bowls & canyon mesas | Midnight cyberpunk expressway with glowing neon arches, skyscrapers & chicanes | Volcanic obsidian rim overlooking a pulsing molten lava lake, glowing arches & rising embers |
+
+---
+
+## Key Features (v3.0.0 Mega-Update)
+
 - **6 Game Modes**:
-  - **Grand Prix Championship** (6-round points cup across all 6 circuits!)
-  - **Online Multiplayer** (Zero Port-Forwarding via Cloudflare Quick Tunnels + 4-Digit Host PIN, now with **Race & Elimination**, **Weather & Mirror sync**, **Fair Stock Cars** toggle, **Lobby & In-Race Chat / Quick Emotes (`1`–`4`)**, and **Live Spectator Camera (`C`)**)
-  - **Single Race** (custom circuit, car, laps, weather, mirror, Easy / Normal / Pro AI)
-  - **Elimination / Knockout** (last-place car eliminated every 18 seconds until 1 Legend remains!)
-  - **Drift Attack** (90-second solo sideways combo challenge with `×1`–`×5` multipliers & Gold/Silver/Bronze medals!)
-  - **Time Trial** (solo hotlapping with medals & translucent **Ghost Car** replay)
-- **Pro-Motorsport HUD, Juice & 10 Achievements**: F1-style live standings tower, rear rival proximity warning arrows, finish-line slow-motion + victory confetti + cinematic orbit camera, live 4-sector splits, and **10 unlockable Achievements** with Credit rewards & toast popups.
-- **Accessibility & Localization**: Live **English & Deutsch** UI switching, `km/h` & `mph` toggle, Colorblind HUD palettes, click-to-rebind keyboard controls, and full out-of-the-box **Gamepad/Controller** support.
+  - **Grand Prix Championship** — 6-round points cup across all 6 circuits against 5 competitive AI rivals.
+  - **Online Multiplayer** — Zero port-forwarding via **Cloudflare Quick Tunnels + 4-Digit Host PIN**, supporting Race & Elimination modes, Weather & Mirror sync, **Fair Stock Cars** toggle, Lobby & In-Race **Chat / Quick Emotes (`1`–`4`)**, and **Live Spectator Camera (`C`)**.
+  - **Single Race** — Custom circuit, car, laps, weather, mirror layout, and Easy / Normal / Pro AI.
+  - **Elimination / Knockout** — Last-place racer is knocked out every 18 seconds until only 1 Legend remains.
+  - **Drift Attack** — 90-second sideways combo challenge with `×1`–`×5` multipliers, per-track high scores & Gold / Silver / Bronze medals.
+  - **Time Trial** — Solo hotlapping with medals and translucent **Ghost Car** replay.
+- **5 Handcrafted 3D Vehicles + 4×3 Garage Tuning**:
+  - `SOLARIS GT` • `KAZE DRIFTER` • `TITAN V8` • `AERO VECTOR` • `APEX PROTOTYPE`
+  - Upgrade **Engine, Turbo, Handling, and Drift Kit** (Lv 0 → 3) in the **3D Showroom Garage** with live stat updates, 5 paint liveries per car, and an interactive **Rev Engine** flame test.
+- **Dynamic Weather System**: Race any circuit in **Clear**, **Rain** (wet glossy asphalt, rain streaks, tire mist spray & slicker wet grip), **Snow** (frosty road & snowfall), or **Fog**.
+- **Arcade-Sim 60Hz Physics & Pro-Motorsport HUD**:
+  - 3-Tier Drift-to-Boost, Perfect Launch start-line boost, Nitro afterburner, Slipstream drafting, and Live 4-Sector splits (`S1`–`S4`).
+  - F1-style live standings tower, rear rival proximity warning arrows, finish-line slow-motion + victory confetti + cinematic orbit camera, and **10 Unlockable Achievements** with Credit rewards.
+- **Localization & Accessibility**: Live **English & Deutsch** UI switching, `km/h` & `mph` units, Colorblind HUD palettes, click-to-rebind keyboard controls, and full out-of-the-box **Gamepad/Controller** support.
+
+---
+
+## How Online Multiplayer Works
+
+1. **Host**: Open **Online Multiplayer → Host**. Racing Legends launches a local WebSocket server and starts a **Cloudflare Quick Tunnel** automatically, showing **only the short room slug** (e.g. `myapp123`, 1-click Copy).
+2. **Join**: Friends click **Connect** and enter that short slug (pasting a full `https://myapp123.trycloudflare.com` URL also works — the game strips the prefix/suffix automatically) and immediately receive a **4-digit PIN** on screen.
+3. **Approve & Race**: The Host enters the friend's 4-digit PIN — verified & joined immediately! Configure Track, Laps, Race/Elimination, Weather, Mirror Layout, AI Fill, and **Fair Stock Cars**, chat or send emotes, and launch a synchronized countdown.
 
 ---
 
@@ -38,35 +91,52 @@ Every single 3D model, texture, icon, sound effect, and synthwave racing music t
 | Steer | `A` `D` / `Left` `Right` | Left Stick / D-Pad |
 | Drift / Handbrake | `Space` | `B` / `L1` |
 | Nitro Boost | `Shift` / `N` | `A` / `R1` |
-| Switch Camera (Chase / Hood / High) | `C` | `Y` |
+| Switch Camera / Cycle Spectator Target | `C` | `Y` |
 | Look Back | `B` | — |
 | Reset Car to Track | `R` | `X` |
+| Multiplayer Quick Emotes | `1` `2` `3` `4` | — |
 | Pause | `Esc` / `P` | `Start` |
 
 ---
 
-## Downloads (All 6 Desktop Formats via GitHub Actions)
+## Running from Source & Development
 
-The workflow `.github/workflows/build-release.yml` automatically tests, compiles, and packages **Racing Legends** for all major desktop platforms:
+Every 3D model, texture, icon, SFX, and synthwave track in this repository is 100% original and generated via reproducible scripts in `tools/`.
 
-| Platform | Package Format | How to Install / Run |
-|---|---|---|
-| **macOS** (Apple Silicon & Intel) | `.dmg` | Open `.dmg`, drag **Racing Legends.app** to **Applications** |
-| **Linux** (Universal) | `.flatpak` | `flatpak install RacingLegends-*.flatpak && flatpak run com.racinglegends.RacingLegends` |
-| **Linux** (Debian / Ubuntu) | `.deb` | `sudo apt install ./RacingLegends-*-linux-amd64.deb` then run `racing-legends` |
-| **Linux** (Portable) | `.AppImage` | `chmod +x RacingLegends-*.AppImage && ./RacingLegends-*.AppImage` |
-| **Windows 64-bit** (Portable) | `.exe` | Double-click `RacingLegends-*-windows-x86_64.exe` directly |
-| **Windows 64-bit** (Installer) | `.msi` | Double-click `RacingLegends-*-windows-x86_64.msi` for Start Menu & Desktop setup |
+```bash
+# 1. Run static validation (JSON schemas, asset links, EN/DE localization parity)
+python3 tools/validate_project.py
 
-All 6 packages (plus `SHA256SUMS.txt`) are downloadable from the **Artifacts** tab of every **Build & Package All Platforms** workflow run — and automatically attached to **GitHub Releases** whenever a `v*` tag is pushed or **Run workflow** is triggered with `create_release: true`.
+# 2. Launch the game in Godot 4.4.1
+godot --path game
+
+# 3. Run the 149-assertion headless automated test suite
+godot --headless --path game --import --quit
+godot --headless --path game res://tests/TestScene.tscn
+
+# 4. Regenerate procedural assets (optional; requires Pillow, numpy, scipy)
+python3 tools/generate_textures.py
+python3 tools/generate_models.py
+python3 tools/generate_audio.py
+```
+
+### Repository Structure
+
+```text
+├── game/                   # Godot 4.4.1 project (scripts, scenes, data, assets, tests)
+│   ├── assets/             # 3D .glb models, textures, UI artwork, SFX & music
+│   ├── data/               # 5 car JSONs, 6 track JSONs, championship.json, EN/DE localization
+│   ├── scenes/             # MainMenu, GarageScene, RaceScene, MultiplayerScene
+│   ├── scripts/            # autoload/, track/, vehicle/, race/, ui/
+│   └── tests/              # TestRunner.gd (149 assertions) & VisualSmoke.gd (7 3D renders)
+├── packaging/              # macOS DMG, Linux Flatpak/DEB/AppImage, Windows MSI installers
+├── tools/                  # Asset generators & static project validator
+├── docs/                   # Game Design Document (GDD.md) & Technical Design
+└── .github/workflows/      # ci-test.yml & build-release.yml (all 6 desktop packages)
+```
 
 ---
 
-## Automated Testing & Asset Pipeline
+## License
 
-- **Automated Godot CI Tests** (`.github/workflows/ci-test.yml`): Headless asset import verification, unit tests for splines, vehicle physics, drift-boost, barrier & car-to-car collisions, AI full-lap completion simulation, Save/Load + Ghost replay persistence, all-scene instantiation smoke tests, plus an Xvfb + Mesa 3D Visual Screenshot Smoke Test!
-- **Asset Generators** (`tools/`):
-  - `python3 tools/generate_textures.py` — textures, banners & PNG/ICO/ICNS icons
-  - `python3 tools/generate_models.py` — glTF 2.0 (`.glb`) 3D cars, wheels & biome props
-  - `python3 tools/generate_audio.py` — synthesized SFX & 4-track electronic soundtrack
-  - `python3 tools/validate_project.py` — fast static consistency check
+Licensed under the [MIT License](LICENSE).
