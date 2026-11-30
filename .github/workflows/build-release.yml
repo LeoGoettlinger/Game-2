@@ -41,6 +41,8 @@ jobs:
 
       - name: Determine Version
         id: ver
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
             RAW_TAG="${GITHUB_REF_NAME}"
@@ -50,9 +52,13 @@ jobs:
             echo "should_release=true" >> "$GITHUB_OUTPUT"
           else
             VER="${{ github.event.inputs.version || '3.0.0' }}"
+            TAG="v${VER}"
             echo "version=${VER}" >> "$GITHUB_OUTPUT"
-            echo "tag=v${VER}" >> "$GITHUB_OUTPUT"
+            echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
             if [[ "${{ github.event.inputs.create_release }}" == "true" ]]; then
+              echo "should_release=true" >> "$GITHUB_OUTPUT"
+            elif ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+              echo "Release ${TAG} does not exist yet — enabling automatic GitHub Release publication."
               echo "should_release=true" >> "$GITHUB_OUTPUT"
             else
               echo "should_release=false" >> "$GITHUB_OUTPUT"
