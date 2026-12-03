@@ -1,0 +1,44 @@
+{
+  "id": "solaris_gt",
+  "name": "SOLARIS GT",
+  "class_key": "class_gt",
+  "desc_key": "car_desc_solaris",
+  "model": "res://assets/models/car_solaris_gt.glb",
+  "price": 0,
+  "unlocked_by_default": true,
+  "stats": {
+    "speed": 78,
+    "acceleration": 76,
+    "handling": 82,
+    "drift": 80,
+    "nitro": 76
+  },
+  "physics": {
+    "top_speed": 69.0,
+    "acceleration": 31.0,
+    "brake_force": 54.0,
+    "steer_rate": 2.35,
+    "grip_normal": 11.5,
+    "grip_drift": 3.4,
+    "drift_steer_boost": 1.32,
+    "nitro_accel": 22.0,
+    "nitro_top_bonus": 15.0,
+    "nitro_capacity": 100.0,
+    "nitro_burn_rate": 26.0,
+    "mass": 1.0,
+    "engine_pitch_base": 1.0
+  },
+  "wheel_positions": [
+    [-0.92, 0.34, -1.32],
+    [0.92, 0.34, -1.32],
+    [-0.94, 0.34, 1.30],
+    [0.94, 0.34, 1.30]
+  ],
+  "liveries": [
+    { "name": "Corsa Red", "primary": "#dc1f29", "accent": "#f4f6fa" },
+    { "name": "Midnight Sapphire", "primary": "#1648b8", "accent": "#f6c93e" },
+    { "name": "Glacier White", "primary": "#eef2f8", "accent": "#e02432" },
+    { "name": "Solar Amber", "primary": "#f28516", "accent": "#181c26" },
+    { "name": "Stealth Carbon", "primary": "#262b36", "accent": "#00d9ff" }
+  ]
+}

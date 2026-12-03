@@ -1,0 +1,13 @@
+# Godot 4 cache & build outputs
+game/.godot/
+builds/
+dist/
+smoke_screenshots/
+flatpak-build/
+flatpak-repo/
+.flatpak-builder/
+release_staging/
+*.tmp
+*.log
+__pycache__/
+.venv/

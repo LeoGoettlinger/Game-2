@@ -1,0 +1,422 @@
+name: Build & Package All Platforms (DMG, Flatpak, DEB, AppImage, EXE, MSI)
+
+on:
+  push:
+    tags:
+      - 'v*'
+    branches:
+      - '**'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g. 3.0.0)'
+        required: false
+        default: '3.0.0'
+        type: string
+      create_release:
+        description: 'Also publish a GitHub Release with direct download links'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.4.1-stable"
+  GODOT_TEMPLATE_DIR: "4.4.1.stable"
+  CLOUDFLARED_VERSION: "2026.11.2"
+
+jobs:
+  determine-version:
+    name: Resolve Version & Run Tests
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+      should_release: ${{ steps.ver.outputs.should_release }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine Version
+        id: ver
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            RAW_TAG="${GITHUB_REF_NAME}"
+            VER="${RAW_TAG#v}"
+            echo "version=${VER}" >> "$GITHUB_OUTPUT"
+            echo "tag=${RAW_TAG}" >> "$GITHUB_OUTPUT"
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+          else
+            VER="${{ github.event.inputs.version || '3.0.0' }}"
+            TAG="v${VER}"
+            echo "version=${VER}" >> "$GITHUB_OUTPUT"
+            echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+            if [[ "${{ github.event.inputs.create_release }}" == "true" ]]; then
+              echo "should_release=true" >> "$GITHUB_OUTPUT"
+            elif ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+              echo "Release ${TAG} does not exist yet — enabling automatic GitHub Release publication."
+              echo "should_release=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "should_release=false" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+      - name: Install Godot ${{ env.GODOT_VERSION }}
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv "/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64" "$HOME/.local/bin/godot"
+          chmod +x "$HOME/.local/bin/godot"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Run Headless Import & Test Gate
+        run: |
+          set +e
+          timeout 120 godot --headless --path game --import --quit > /tmp/import.log 2>&1
+          RC=$?
+          cat /tmp/import.log
+          if [ $RC -ne 0 ]; then
+            tail -n 25 /tmp/import.log | while IFS= read -r line; do echo "::error::$line"; done
+            exit $RC
+          fi
+          timeout 90 godot --headless --path game --quit-after 900 res://tests/TestScene.tscn > /tmp/test.log 2>&1
+          RC=$?
+          cat /tmp/test.log
+          if ! grep -q "ALL TESTS PASSED!" /tmp/test.log; then
+            grep -E "ERROR|SCRIPT ERROR|FAIL|Parse Error|=== RESULTS" /tmp/test.log | head -n 30 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+            exit 1
+          fi
+          exit $RC
+
+  build-linux:
+    name: Build Linux (DEB, AppImage, Flatpak)
+    runs-on: ubuntu-latest
+    needs: determine-version
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Packaging Dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq flatpak flatpak-builder dpkg-dev desktop-file-utils file
+
+      - name: Install Godot ${{ env.GODOT_VERSION }} & Export Templates
+        run: |
+          mkdir -p "$HOME/.local/bin" "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv "/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64" "$HOME/.local/bin/godot"
+          chmod +x "$HOME/.local/bin/godot"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz" -o /tmp/templates.tpz
+          unzip -q /tmp/templates.tpz -d /tmp/templates
+          mv /tmp/templates/templates/* "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/"
+
+      - name: Export Godot Linux x86_64 Binary & Bundle cloudflared
+        run: |
+          mkdir -p builds/linux dist
+          timeout 180 godot --headless --path game --import --quit
+          timeout 180 godot --headless --path game --export-release "Linux" ../builds/linux/RacingLegends.x86_64
+          chmod +x builds/linux/RacingLegends.x86_64
+          curl -fsSL "https://github.com/cloudflare/cloudflared/releases/download/${CLOUDFLARED_VERSION}/cloudflared-linux-amd64" -o builds/linux/cloudflared
+          chmod +x builds/linux/cloudflared
+          ls -lh builds/linux/RacingLegends.x86_64 builds/linux/cloudflared
+
+      - name: Build Debian Package (.deb)
+        run: |
+          chmod +x packaging/linux/build_deb.sh
+          ./packaging/linux/build_deb.sh "${{ needs.determine-version.outputs.version }}" builds/linux/RacingLegends.x86_64 dist
+
+      - name: Build Portable AppImage (.AppImage)
+        run: |
+          curl -fsSL "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage" -o /tmp/appimagetool
+          chmod +x /tmp/appimagetool
+          chmod +x packaging/linux/build_appimage.sh
+          ./packaging/linux/build_appimage.sh "${{ needs.determine-version.outputs.version }}" builds/linux/RacingLegends.x86_64 dist /tmp/appimagetool
+
+      - name: Build Single-File Flatpak Bundle (.flatpak)
+        run: |
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
+          flatpak-builder --user --force-clean --repo=flatpak-repo flatpak-build packaging/linux/com.racinglegends.RacingLegends.yml
+          flatpak build-bundle flatpak-repo "dist/RacingLegends-${{ needs.determine-version.outputs.version }}-linux-x86_64.flatpak" com.racinglegends.RacingLegends
+          ls -lh dist/
+
+      - name: Upload Linux DEB Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RacingLegends-Linux-DEB
+          path: dist/*.deb
+          if-no-files-found: error
+
+      - name: Upload Linux AppImage Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RacingLegends-Linux-AppImage
+          path: dist/*.AppImage
+          if-no-files-found: error
+
+      - name: Upload Linux Flatpak Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RacingLegends-Linux-Flatpak
+          path: dist/*.flatpak
+          if-no-files-found: error
+
+  build-windows:
+    name: Build Windows (EXE, MSI)
+    runs-on: windows-latest
+    needs: determine-version
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot ${{ env.GODOT_VERSION }}, Export Templates & rcedit
+        shell: pwsh
+        run: |
+          $godotDir = "$env:TEMP\godot"
+          $tplDir = "$env:APPDATA\Godot\export_templates\$env:GODOT_TEMPLATE_DIR"
+          New-Item -ItemType Directory -Force -Path $godotDir, $tplDir, "$env:APPDATA\Godot" | Out-Null
+
+          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/$env:GODOT_VERSION/Godot_v${env:GODOT_VERSION}_win64.exe.zip" -OutFile "$env:TEMP\godot.zip"
+          Expand-Archive -Path "$env:TEMP\godot.zip" -DestinationPath $godotDir -Force
+          $godotExe = Join-Path $godotDir "Godot_v${env:GODOT_VERSION}_win64_console.exe"
+          if (-not (Test-Path $godotExe)) {
+            $godotExe = Join-Path $godotDir "Godot_v${env:GODOT_VERSION}_win64.exe"
+          }
+          echo "GODOT_EXE=$godotExe" >> $env:GITHUB_ENV
+
+          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/$env:GODOT_VERSION/Godot_v${env:GODOT_VERSION}_export_templates.tpz" -OutFile "$env:TEMP\templates.zip"
+          Expand-Archive -Path "$env:TEMP\templates.zip" -DestinationPath "$env:TEMP\templates" -Force
+          Copy-Item -Path "$env:TEMP\templates\templates\*" -Destination $tplDir -Recurse -Force
+
+          # Install rcedit so Godot embeds icon.ico and Windows metadata into RacingLegends.exe
+          $rceditPath = Join-Path $godotDir "rcedit-x64.exe"
+          Invoke-WebRequest -Uri "https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe" -OutFile $rceditPath
+          $rceditEscaped = $rceditPath.Replace("\", "/")
+          @"
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/windows/rcedit = "$rceditEscaped"
+          "@ | Set-Content -Path "$env:APPDATA\Godot\editor_settings-4.4.tres" -Encoding UTF8
+
+      - name: Export Portable Windows EXE (.exe)
+        shell: pwsh
+        run: |
+          $ver = "${{ needs.determine-version.outputs.version }}"
+          New-Item -ItemType Directory -Force -Path "builds\windows", "dist" | Out-Null
+          & $env:GODOT_EXE --headless --path game --import --quit
+          & $env:GODOT_EXE --headless --path game --export-release "Windows Desktop" "../builds/windows/RacingLegends.exe"
+          if (-not (Test-Path "builds\windows\RacingLegends.exe")) {
+            throw "Windows EXE export failed!"
+          }
+          Copy-Item "builds\windows\RacingLegends.exe" "dist\RacingLegends-${ver}-windows-x86_64.exe"
+          Get-Item "dist\RacingLegends-${ver}-windows-x86_64.exe"
+
+      - name: Build Windows Installer (.msi) with WiX Toolset v5
+        shell: pwsh
+        run: |
+          $ver = "${{ needs.determine-version.outputs.version }}"
+          Invoke-WebRequest -Uri "https://github.com/cloudflare/cloudflared/releases/download/$env:CLOUDFLARED_VERSION/cloudflared-windows-amd64.exe" -OutFile "builds\windows\cloudflared.exe"
+          Get-Item "builds\windows\cloudflared.exe"
+          dotnet tool install --global wix --version 5.0.2
+          $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
+          wix --version
+          wix build packaging\windows\RacingLegends.wxs `
+            -arch x64 `
+            -d "ProductVersion=${ver}.0" `
+            -d "GameExePath=builds\windows\RacingLegends.exe" `
+            -d "CloudflaredExePath=builds\windows\cloudflared.exe" `
+            -o "dist\RacingLegends-${ver}-windows-x86_64.msi"
+          Get-Item "dist\RacingLegends-${ver}-windows-x86_64.msi"
+
+      - name: Upload Windows Portable EXE Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RacingLegends-Windows-EXE
+          path: dist/*.exe
+          if-no-files-found: error
+
+      - name: Upload Windows MSI Installer Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RacingLegends-Windows-MSI
+          path: dist/*.msi
+          if-no-files-found: error
+
+  build-macos:
+    name: Build macOS Universal (DMG)
+    runs-on: macos-latest
+    needs: determine-version
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot ${{ env.GODOT_VERSION }} & Export Templates
+        run: |
+          mkdir -p "$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_macos.universal.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          echo "GODOT_BIN=/tmp/godot/Godot.app/Contents/MacOS/Godot" >> "$GITHUB_ENV"
+
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz" -o /tmp/templates.tpz
+          unzip -q /tmp/templates.tpz -d /tmp/templates
+          mv /tmp/templates/templates/* "$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATE_DIR}/"
+
+      - name: Export macOS Universal App & Package DMG (.dmg)
+        run: |
+          set +e
+          mkdir -p builds/macos dist
+          "$GODOT_BIN" --headless --path game --import --quit > /tmp/macos_import.log 2>&1
+          RC1=$?
+          cat /tmp/macos_import.log
+          if [ $RC1 -ne 0 ]; then
+            tail -n 25 /tmp/macos_import.log | while IFS= read -r line; do echo "::error::IMPORT: $line"; done
+            exit $RC1
+          fi
+
+          "$GODOT_BIN" --headless --path game --export-release "macOS" "../builds/macos/RacingLegends.zip" > /tmp/macos_export.log 2>&1
+          RC2=$?
+          cat /tmp/macos_export.log
+          if [ $RC2 -ne 0 ] || [ ! -f "builds/macos/RacingLegends.zip" ]; then
+            ERR_SUMMARY=$(tail -n 35 /tmp/macos_export.log | tr '\n' ' | ' | cut -c1-1500)
+            echo "::error::EXPORT_FAIL (rc=$RC2): $ERR_SUMMARY"
+            exit 1
+          fi
+
+          # Download & lipo-merge official universal cloudflared binary for Apple Silicon + Intel
+          mkdir -p /tmp/cf_amd64 /tmp/cf_arm64
+          curl -fsSL "https://github.com/cloudflare/cloudflared/releases/download/${CLOUDFLARED_VERSION}/cloudflared-darwin-amd64.tgz" -o /tmp/cf_amd64.tgz
+          curl -fsSL "https://github.com/cloudflare/cloudflared/releases/download/${CLOUDFLARED_VERSION}/cloudflared-darwin-arm64.tgz" -o /tmp/cf_arm64.tgz
+          tar -xzf /tmp/cf_amd64.tgz -C /tmp/cf_amd64
+          tar -xzf /tmp/cf_arm64.tgz -C /tmp/cf_arm64
+          lipo -create /tmp/cf_amd64/cloudflared /tmp/cf_arm64/cloudflared -output builds/macos/cloudflared
+          chmod +x builds/macos/cloudflared
+          file builds/macos/cloudflared
+
+          chmod +x packaging/macos/build_dmg.sh
+          ./packaging/macos/build_dmg.sh "${{ needs.determine-version.outputs.version }}" builds/macos/RacingLegends.zip dist > /tmp/macos_dmg.log 2>&1
+          RC3=$?
+          cat /tmp/macos_dmg.log
+          if [ $RC3 -ne 0 ]; then
+            DMG_SUMMARY=$(tail -n 35 /tmp/macos_dmg.log | tr '\n' ' | ' | cut -c1-1500)
+            echo "::error::DMG_FAIL (rc=$RC3): $DMG_SUMMARY"
+            exit $RC3
+          fi
+
+      - name: Upload macOS DMG Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RacingLegends-macOS-DMG
+          path: dist/*.dmg
+          if-no-files-found: error
+
+  package-and-release:
+    name: Combine All 6 Downloads & Publish
+    runs-on: ubuntu-latest
+    needs: [determine-version, build-linux, build-windows, build-macos]
+    steps:
+      - name: Download All 6 Platform Packages
+        uses: actions/download-artifact@v4
+        with:
+          path: release_staging
+          merge-multiple: true
+
+      - name: Verify All 6 Formats & Generate Checksums
+        run: |
+          cd release_staging
+          ls -lh
+          for ext in dmg flatpak deb AppImage exe msi; do
+            count=$(ls -1 *."$ext" 2>/dev/null | wc -l)
+            if [ "$count" -lt 1 ]; then
+              echo "ERROR: Missing .$ext package!"
+              exit 1
+            fi
+          done
+          for f in *.dmg *.flatpak *.deb *.AppImage *.exe *.msi; do
+            sz=$(du -h "$f" | cut -f1)
+            echo "::notice::Package ready: ${f} (${sz})"
+          done
+          sha256sum *.dmg *.flatpak *.deb *.AppImage *.exe *.msi > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+          {
+            echo "## Racing Legends v${{ needs.determine-version.outputs.version }} — Download Packages"
+            echo ""
+            echo "| Platform | Format | File | Size |"
+            echo "|---|---|---|---|"
+            for f in *.dmg *.flatpak *.deb *.AppImage *.exe *.msi; do
+              sz=$(du -h "$f" | cut -f1)
+              case "$f" in
+                *.dmg) plat="macOS (Apple Silicon + Intel)"; fmt="DMG Disk Image" ;;
+                *.flatpak) plat="Linux (Universal)"; fmt="Flatpak Bundle" ;;
+                *.deb) plat="Linux (Debian / Ubuntu)"; fmt="DEB Package" ;;
+                *.AppImage) plat="Linux (Portable)"; fmt="AppImage" ;;
+                *.exe) plat="Windows 64-bit"; fmt="Portable EXE" ;;
+                *.msi) plat="Windows 64-bit"; fmt="MSI Installer" ;;
+              esac
+              echo "| ${plat} | ${fmt} | \`${f}\` | ${sz} |"
+            done
+            echo ""
+            echo "All 6 installers are attached in the **Artifacts** section of this workflow run!"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Combined All-Platforms Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: RacingLegends-All-Platforms-v${{ needs.determine-version.outputs.version }}
+          path: release_staging/*
+          retention-days: 90
+
+      - name: Publish GitHub Release (on Tag or Manual Release Trigger)
+        if: needs.determine-version.outputs.should_release == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ needs.determine-version.outputs.tag }}"
+          VER="${{ needs.determine-version.outputs.version }}"
+          REPO="${{ github.repository }}"
+          cat > /tmp/release_notes.md <<'EOF'
+          # Racing Legends v3.0.0 — Mega-Update
+
+          Cross-platform stylized 3D Arcade Drift & Circuit Racing Game built with **Godot 4**.
+
+          ## Highlights in v3.0.0
+          - **6 3D Circuits (+ Mirror ⇄ Layouts)**: Coastal Sunset, Alpine Pass, **Sakura Harbor (NEW)**, Canyon Rush, Neon Metro, and **Volcano Caldera (NEW)** — plus an expanded **6-Round Grand Prix Championship**.
+          - **5 Handcrafted 3D Vehicles + 4×3 Garage Tuning Upgrades**: Upgrade Engine, Turbo, Handling, and Drift Kit up to Level 3 with Career Credits, live stat bars, 5 paint liveries & interactive Rev Engine test.
+          - **Dynamic Weather System**: Race in **Clear**, **Rain** (wet glossy asphalt, rain streaks, tire mist spray & wet grip), **Snow**, or **Fog** on any circuit.
+          - **New Modes**: **Elimination / Knockout** (Singleplayer & Online) and **Drift Attack** (90-second combo challenge with `×1`–`×5` multipliers & medals).
+          - **Pro-Motorsport HUD & 10 Achievements**: F1-style live standings tower, rear rival proximity arrows, finish-line slow-motion + victory confetti + cinematic orbit camera, and 10 unlockable achievements with Credit rewards.
+          - **Online Multiplayer (Cloudflare Quick Tunnels + 4-Digit Host PIN)**: Zero port-forwarding, bundled `cloudflared`, Race & Elimination modes, Weather & Mirror sync, **Fair Stock Cars** toggle, **Lobby & In-Race Chat / Quick Emotes (`1`–`4`)**, and **Live Spectator Camera (`C`)**.
+          - **EN / DE Localization** & full Keyboard + Gamepad support.
+
+          ## Downloads
+          - **macOS (Apple Silicon & Intel)**: `RacingLegends-3.0.0-macos-universal.dmg`
+          - **Windows 64-bit Installer**: `RacingLegends-3.0.0-windows-x86_64.msi`
+          - **Windows 64-bit Portable**: `RacingLegends-3.0.0-windows-x86_64.exe`
+          - **Linux Universal (Flatpak)**: `RacingLegends-3.0.0-linux-x86_64.flatpak`
+          - **Linux Debian/Ubuntu (DEB)**: `RacingLegends-3.0.0-linux-amd64.deb`
+          - **Linux Portable (AppImage)**: `RacingLegends-3.0.0-linux-x86_64.AppImage`
+          - **Checksums**: `SHA256SUMS.txt`
+          EOF
+
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" release_staging/* --repo "$REPO" --clobber
+            gh release edit "$TAG" --repo "$REPO" --title "Racing Legends v${VER}" --notes-file /tmp/release_notes.md
+          else
+            gh release create "$TAG" release_staging/* \
+              --repo "$REPO" \
+              --target "${{ github.sha }}" \
+              --title "Racing Legends v${VER}" \
+              --notes-file /tmp/release_notes.md
+          fi

@@ -1,0 +1,51 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/race/RaceManager.gd" id="1_rm"]
+[ext_resource type="Script" path="res://scripts/track/TrackBuilder.gd" id="2_tb"]
+[ext_resource type="Script" path="res://scripts/race/ChaseCamera.gd" id="3_cam"]
+[ext_resource type="Script" path="res://scripts/ui/RaceHUD.gd" id="4_hud"]
+[ext_resource type="Script" path="res://scripts/ui/PauseMenu.gd" id="5_pause"]
+[ext_resource type="Script" path="res://scripts/ui/ResultsOverlay.gd" id="6_res"]
+
+[node name="RaceScene" type="Node3D"]
+script = ExtResource("1_rm")
+
+[node name="TrackBuilder" type="Node3D" parent="."]
+script = ExtResource("2_tb")
+
+[node name="Racers" type="Node3D" parent="."]
+
+[node name="ChaseCamera" type="Camera3D" parent="."]
+current = true
+script = ExtResource("3_cam")
+
+[node name="UILayer" type="CanvasLayer" parent="."]
+
+[node name="RaceHUD" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("4_hud")
+
+[node name="PauseMenu" type="Control" parent="UILayer"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("5_pause")
+
+[node name="ResultsOverlay" type="Control" parent="UILayer"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("6_res")

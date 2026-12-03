@@ -1,0 +1,143 @@
+name: CI Tests & Visual Smoke
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.4.1-stable"
+
+jobs:
+  godot-tests:
+    name: Godot Headless Import & Test Suite
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot ${{ env.GODOT_VERSION }}
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv "/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64" "$HOME/.local/bin/godot"
+          chmod +x "$HOME/.local/bin/godot"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Verify Godot Version
+        run: godot --version
+
+      - name: Static Project Validation
+        run: python3 tools/validate_project.py
+
+      - name: Import Project Assets (Headless)
+        run: |
+          set +e
+          timeout 120 godot --headless --path game --import --quit > /tmp/import.log 2>&1
+          RC=$?
+          cat /tmp/import.log
+          if [ $RC -ne 0 ]; then
+            tail -n 30 /tmp/import.log | while IFS= read -r line; do echo "::error::$line"; done
+            exit $RC
+          fi
+
+      - name: Run Automated Godot Test Suite
+        run: |
+          set +e
+          timeout 90 godot --headless --path game --quit-after 900 res://tests/TestScene.tscn > /tmp/test.log 2>&1
+          RC=$?
+          cat /tmp/test.log
+          if ! grep -q "ALL TESTS PASSED!" /tmp/test.log; then
+            grep -E "ERROR|SCRIPT ERROR|FAIL|Parse Error|=== RESULTS" /tmp/test.log | head -n 30 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+            exit 1
+          fi
+          if grep -qE "SCRIPT ERROR:|Parse Error:" /tmp/test.log; then
+            grep -E "SCRIPT ERROR:|Parse Error:" /tmp/test.log | head -n 20 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+            exit 1
+          fi
+          grep -E "=== RESULTS|AI completed" /tmp/test.log | while IFS= read -r line; do
+            echo "::notice::$line"
+          done
+          exit $RC
+
+  visual-smoke:
+    name: 3D Visual Render Smoke Test
+    runs-on: ubuntu-latest
+    needs: godot-tests
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Xvfb & Mesa OpenGL
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 mesa-utils libxcursor1 libxinerama1 libxi6 libxrandr2 libasound2t64 || \
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 mesa-utils libxcursor1 libxinerama1 libxi6 libxrandr2
+
+      - name: Install Godot ${{ env.GODOT_VERSION }}
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv "/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64" "$HOME/.local/bin/godot"
+          chmod +x "$HOME/.local/bin/godot"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Import Assets
+        run: timeout 180 godot --headless --path game --import --quit
+
+      - name: Render & Capture In-Game Screenshots
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: "llvmpipe"
+          SCREENSHOT_DIR: "${{ github.workspace }}/smoke_screenshots"
+        run: |
+          mkdir -p "$SCREENSHOT_DIR"
+          set +e
+          timeout 120 xvfb-run -a -s "-screen 0 1280x720x24" \
+            godot --path game --rendering-driver opengl3 --audio-driver Dummy --quit-after 600 res://tests/VisualSmokeScene.tscn > /tmp/visual.log 2>&1
+          RC=$?
+          cat /tmp/visual.log
+          ls -lh "$SCREENSHOT_DIR"
+          for img in 01_main_menu.png 02_garage.png 03_race_coastal.png 04_race_neon.png 05_multiplayer.png; do
+            if [ ! -f "$SCREENSHOT_DIR/$img" ]; then
+              echo "::error::Missing screenshot: $img (exit=$RC)"
+              grep -E "ERROR|SCRIPT ERROR|VisualSmoke" /tmp/visual.log | head -n 25 | while IFS= read -r line; do echo "::error::$line"; done
+              exit 1
+            fi
+          done
+          ERR_COUNT=$(grep -cE "SCRIPT ERROR:" /tmp/visual.log || true)
+          if [ "$ERR_COUNT" -gt 0 ]; then
+            grep -E "SCRIPT ERROR:" /tmp/visual.log | head -n 20 | while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          fi
+          python3 - <<'PYEOF'
+          import os, zlib, struct
+          d = os.environ["SCREENSHOT_DIR"]
+          for fn in sorted(os.listdir(d)):
+              if not fn.endswith(".png"):
+                  continue
+              p = os.path.join(d, fn)
+              sz = os.path.getsize(p)
+              with open(p, "rb") as f:
+                  sig = f.read(8)
+                  assert sig == b"\x89PNG\r\n\x1a\n", f"Bad PNG {fn}"
+                  _len, ctype = struct.unpack(">I4s", f.read(8))
+                  assert ctype == b"IHDR"
+                  w, h, depth, ctype_b = struct.unpack(">IIBB", f.read(10))
+              assert w == 1280 and h == 720, f"Unexpected size {w}x{h} for {fn}"
+              assert sz > 40000, f"Screenshot {fn} suspiciously small ({sz} bytes - blank screen?)"
+              print(f"::notice::Rendered {fn}: {w}x{h}, {sz // 1024} KB (verified rich frame)")
+          PYEOF
+
+      - name: Upload Visual Smoke Screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: RacingLegends-Visual-Smoke-Screenshots
+          path: smoke_screenshots/*.png
+          retention-days: 14
