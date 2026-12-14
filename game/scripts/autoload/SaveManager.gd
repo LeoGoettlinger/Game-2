@@ -115,6 +115,14 @@ func _merge_into(target: Dictionary, source: Dictionary) -> void:
 
 		var expected_type: int = typeof(target[k])
 		var loaded_type: int = typeof(source[k])
+		if str(k) in ["car_upgrades", "track_records", "drift_records", "ghosts"]:
+			if loaded_type == TYPE_DICTIONARY:
+				var valid_entries: Dictionary = {}
+				for entry_key in source[k]:
+					if typeof(source[k][entry_key]) == TYPE_DICTIONARY:
+						valid_entries[entry_key] = source[k][entry_key]
+				target[k] = valid_entries
+			continue
 		if expected_type == TYPE_DICTIONARY:
 			if loaded_type == TYPE_DICTIONARY:
 				_merge_into(target[k], source[k])

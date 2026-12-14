@@ -201,6 +201,7 @@ func _run_save_and_ghost_tests() -> void:
 			"player_name": "Recovered Driver",
 			"credits": "not-a-number",
 			"unlocked_cars": "not-an-array",
+			"car_upgrades": {"solaris_gt": "not-a-dictionary"},
 			"settings": "not-a-dictionary",
 		}))
 		malformed_file.close()
@@ -208,6 +209,7 @@ func _run_save_and_ghost_tests() -> void:
 	_assert(SaveManager.get_player_name() == "Recovered Driver", "Valid fields were lost while recovering malformed save data")
 	_assert(SaveManager.get_credits() == 250, "Invalid credit type should retain the safe default")
 	_assert(SaveManager.is_car_unlocked("solaris_gt"), "Invalid unlocked_cars type should retain starter cars")
+	_assert(SaveManager.get_upgrade_level("solaris_gt", "engine") == 0, "Invalid nested upgrade data should retain a safe default")
 	_assert(typeof(SaveManager.get_setting("language", "")) == TYPE_STRING, "Invalid settings type should retain default settings")
 	SaveManager.apply_settings()
 	if FileAccess.file_exists(malformed_path):
