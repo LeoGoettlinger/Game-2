@@ -424,6 +424,24 @@ func _run_scene_smoke_tests() -> void:
 	mp_inst.queue_free()
 	await get_tree().process_frame
 
+	# Settings is an overlay rather than a standalone scene. Build it and exercise
+	# its live language rebuild in both supported locales so UI regressions do not
+	# hide behind the scene-load-only checks above.
+	var settings_script: Script = load("res://scripts/ui/SettingsMenu.gd") as Script
+	_assert(settings_script != null, "Failed to load SettingsMenu.gd")
+	if settings_script != null:
+		var settings_inst: Control = settings_script.new() as Control
+		_assert(settings_inst != null, "SettingsMenu did not instantiate as a Control")
+		if settings_inst != null:
+			add_child(settings_inst)
+			await get_tree().process_frame
+			Localization.set_language("de")
+			await get_tree().process_frame
+			Localization.set_language("en")
+			await get_tree().process_frame
+			settings_inst.queue_free()
+			await get_tree().process_frame
+
 	var race_sc := load("res://scenes/RaceScene.tscn") as PackedScene
 	_assert(race_sc != null, "Failed to load RaceScene.tscn")
 	var weathers: Array[String] = ["clear", "snow", "rain", "fog", "clear", "rain"]
@@ -444,7 +462,33 @@ func _run_scene_smoke_tests() -> void:
 		_assert(race_inst.spline != null and race_inst.spline.total_length > 1000.0, "Track %s spline invalid" % tid)
 		race_inst.queue_free()
 		await get_tree().process_frame
+	# Modes not covered by the track matrix above: verify their distinct race grids
+	# and that both the solo Time Trial and Championship setup fully initialize.
+	var extra_modes: Array[String] = ["time_trial", "championship"]
+	for mode_name in extra_modes:
+		var expected_racers: int = 0
+		match mode_name:
+			"time_trial":
+				GameState.race_mode = GameState.RaceMode.TIME_TRIAL
+				expected_racers = 1
+			"championship":
+				GameState.race_mode = GameState.RaceMode.CHAMPIONSHIP
+				expected_racers = 6
+		GameState.selected_track_id = "coastal_sunset"
+		GameState.selected_car_id = "solaris_gt"
+		GameState.selected_laps = 3
+		GameState.weather_mode = "clear"
+		GameState.mirror_mode = false
+		var mode_inst := race_sc.instantiate() as RaceManager
+		add_child(mode_inst)
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		_assert(mode_inst.racers.size() == expected_racers, "%s spawned %d racers (expected %d)" % [mode_name, mode_inst.racers.size(), expected_racers])
+		_assert(mode_inst.spline != null and mode_inst.spline.total_length > 1000.0, "%s did not initialize track geometry" % mode_name)
+		mode_inst.queue_free()
+		await get_tree().process_frame
+
 	GameState.weather_mode = "clear"
 	GameState.mirror_mode = false
 	AudioManager.stop_vehicle_audio()
-	print("   -> All scenes, 6 circuits, weather, mirror, Elimination & Drift Attack booted cleanly!")
+	print("   -> All scenes, all 6 circuits, weather, mirror, all 5 solo race modes, and Settings language switching booted cleanly!")

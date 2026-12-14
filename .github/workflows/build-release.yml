@@ -9,9 +9,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g. 3.0.0)'
+        description: 'Optional release version override (defaults to game/project.godot)'
         required: false
-        default: '3.0.0'
+        default: ''
         type: string
       create_release:
         description: 'Also publish a GitHub Release with direct download links'
@@ -43,22 +43,29 @@ jobs:
         id: ver
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_VERSION: ${{ github.event.inputs.version }}
+          CREATE_RELEASE: ${{ github.event.inputs.create_release }}
         run: |
-          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             RAW_TAG="${GITHUB_REF_NAME}"
             VER="${RAW_TAG#v}"
+            if [[ ! "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Invalid version tag: ${RAW_TAG}"
+              exit 1
+            fi
             echo "version=${VER}" >> "$GITHUB_OUTPUT"
             echo "tag=${RAW_TAG}" >> "$GITHUB_OUTPUT"
             echo "should_release=true" >> "$GITHUB_OUTPUT"
           else
-            VER="${{ github.event.inputs.version || '3.0.0' }}"
+            VER="${RELEASE_VERSION:-$(sed -n 's/^config\/version="\([^"]*\)"/\1/p' game/project.godot | head -n 1)}"
+            if [[ ! "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Invalid release version: ${VER}"
+              exit 1
+            fi
             TAG="v${VER}"
             echo "version=${VER}" >> "$GITHUB_OUTPUT"
             echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-            if [[ "${{ github.event.inputs.create_release }}" == "true" ]]; then
-              echo "should_release=true" >> "$GITHUB_OUTPUT"
-            elif ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
-              echo "Release ${TAG} does not exist yet — enabling automatic GitHub Release publication."
+            if [[ "$CREATE_RELEASE" == "true" ]]; then
               echo "should_release=true" >> "$GITHUB_OUTPUT"
             else
               echo "should_release=false" >> "$GITHUB_OUTPUT"
@@ -387,28 +394,26 @@ jobs:
           VER="${{ needs.determine-version.outputs.version }}"
           REPO="${{ github.repository }}"
           cat > /tmp/release_notes.md <<'EOF'
-          # Racing Legends v3.0.0 — Mega-Update
+          # Racing Legends v@VERSION@ — Quality & Reliability Update
 
           Cross-platform stylized 3D Arcade Drift & Circuit Racing Game built with **Godot 4**.
 
-          ## Highlights in v3.0.0
-          - **6 3D Circuits (+ Mirror ⇄ Layouts)**: Coastal Sunset, Alpine Pass, **Sakura Harbor (NEW)**, Canyon Rush, Neon Metro, and **Volcano Caldera (NEW)** — plus an expanded **6-Round Grand Prix Championship**.
-          - **5 Handcrafted 3D Vehicles + 4×3 Garage Tuning Upgrades**: Upgrade Engine, Turbo, Handling, and Drift Kit up to Level 3 with Career Credits, live stat bars, 5 paint liveries & interactive Rev Engine test.
-          - **Dynamic Weather System**: Race in **Clear**, **Rain** (wet glossy asphalt, rain streaks, tire mist spray & wet grip), **Snow**, or **Fog** on any circuit.
-          - **New Modes**: **Elimination / Knockout** (Singleplayer & Online) and **Drift Attack** (90-second combo challenge with `×1`–`×5` multipliers & medals).
-          - **Pro-Motorsport HUD & 10 Achievements**: F1-style live standings tower, rear rival proximity arrows, finish-line slow-motion + victory confetti + cinematic orbit camera, and 10 unlockable achievements with Credit rewards.
-          - **Online Multiplayer (Cloudflare Quick Tunnels + 4-Digit Host PIN)**: Zero port-forwarding, bundled `cloudflared`, Race & Elimination modes, Weather & Mirror sync, **Fair Stock Cars** toggle, **Lobby & In-Race Chat / Quick Emotes (`1`–`4`)**, and **Live Spectator Camera (`C`)**.
-          - **EN / DE Localization** & full Keyboard + Gamepad support.
+          ## Verification & improvements
+          - Expanded automated startup coverage across the main menu, garage, multiplayer lobby, all six circuits, and all five solo race modes (Single Race, Championship, Time Trial, Elimination, Drift Attack).
+          - Added settings-overlay startup and live English/German language-switch smoke checks.
+          - Tightened visual CI so every one of the seven expected 3D screenshots must be generated and validated.
+          - Built and checked the desktop packages on Linux, Windows, and macOS; downloadable files include SHA-256 checksums.
 
           ## Downloads
-          - **macOS (Apple Silicon & Intel)**: `RacingLegends-3.0.0-macos-universal.dmg`
-          - **Windows 64-bit Installer**: `RacingLegends-3.0.0-windows-x86_64.msi`
-          - **Windows 64-bit Portable**: `RacingLegends-3.0.0-windows-x86_64.exe`
-          - **Linux Universal (Flatpak)**: `RacingLegends-3.0.0-linux-x86_64.flatpak`
-          - **Linux Debian/Ubuntu (DEB)**: `RacingLegends-3.0.0-linux-amd64.deb`
-          - **Linux Portable (AppImage)**: `RacingLegends-3.0.0-linux-x86_64.AppImage`
+          - **macOS (Apple Silicon & Intel)**: `RacingLegends-@VERSION@-macos-universal.dmg`
+          - **Windows 64-bit Installer**: `RacingLegends-@VERSION@-windows-x86_64.msi`
+          - **Windows 64-bit Portable**: `RacingLegends-@VERSION@-windows-x86_64.exe`
+          - **Linux Universal (Flatpak)**: `RacingLegends-@VERSION@-linux-x86_64.flatpak`
+          - **Linux Debian/Ubuntu (DEB)**: `RacingLegends-@VERSION@-linux-amd64.deb`
+          - **Linux Portable (AppImage)**: `RacingLegends-@VERSION@-linux-x86_64.AppImage`
           - **Checksums**: `SHA256SUMS.txt`
           EOF
+          sed -i "s/@VERSION@/${VER}/g" /tmp/release_notes.md
 
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             gh release upload "$TAG" release_staging/* --repo "$REPO" --clobber
