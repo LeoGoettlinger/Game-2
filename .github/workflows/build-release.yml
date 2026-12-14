@@ -266,7 +266,8 @@ jobs:
 
   build-macos:
     name: Build macOS Universal (DMG)
-    runs-on: macos-latest
+    # Pin the macOS runner image so platform/toolchain rollovers stay predictable.
+    runs-on: macos-15
     needs: determine-version
     steps:
       - name: Checkout repository
