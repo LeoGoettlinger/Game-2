@@ -193,6 +193,26 @@ func _run_ai_race_simulation_test() -> void:
 
 func _run_save_and_ghost_tests() -> void:
 	print("-- Testing SaveManager & GhostRecorder --")
+	var malformed_path := "user://test_save_malformed_ci.json"
+	var malformed_file := FileAccess.open(malformed_path, FileAccess.WRITE)
+	_assert(malformed_file != null, "Could not create malformed-save regression fixture")
+	if malformed_file != null:
+		malformed_file.store_string(JSON.stringify({
+			"player_name": "Recovered Driver",
+			"credits": "not-a-number",
+			"unlocked_cars": "not-an-array",
+			"settings": "not-a-dictionary",
+		}))
+		malformed_file.close()
+	SaveManager.load_game(malformed_path)
+	_assert(SaveManager.get_player_name() == "Recovered Driver", "Valid fields were lost while recovering malformed save data")
+	_assert(SaveManager.get_credits() == 250, "Invalid credit type should retain the safe default")
+	_assert(SaveManager.is_car_unlocked("solaris_gt"), "Invalid unlocked_cars type should retain starter cars")
+	_assert(typeof(SaveManager.get_setting("language", "")) == TYPE_STRING, "Invalid settings type should retain default settings")
+	SaveManager.apply_settings()
+	if FileAccess.file_exists(malformed_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(malformed_path))
+
 	var test_path := "user://test_save_ci.json"
 	if FileAccess.file_exists(test_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(test_path))
