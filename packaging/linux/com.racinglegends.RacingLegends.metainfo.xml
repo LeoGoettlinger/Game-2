@@ -26,6 +26,11 @@
     <name>Racing Legends Studios</name>
   </developer>
   <releases>
+    <release version="3.0.1" date="2026-11-29">
+      <description>
+        <p>Reliability update with expanded automated startup coverage for settings, English/German language switching, Time Trial, Championship, six circuits and all expected visual smoke captures. Cross-platform Linux, Windows and macOS packages are verified by CI.</p>
+      </description>
+    </release>
     <release version="3.0.0" date="2026-11-29">
       <description>
         <p>Racing Legends v3.0.0 Mega-Update: 6 circuits (+Sakura Harbor &amp; Volcano Caldera), 6-round Grand Prix, 4x3 Garage Tuning Upgrades, Dynamic Weather (Clear/Rain/Snow/Fog), Mirror Mode, Elimination Knockout &amp; Drift Attack modes, F1 Standings Tower, 10 Achievements, Victory Confetti + Slow-Mo Orbit, and Multiplayer Chat/Emotes, Spectator Camera &amp; Fair Stock Cars.</p>
