@@ -266,8 +266,9 @@ jobs:
 
   build-macos:
     name: Build macOS Universal (DMG)
-    # Pin the macOS runner image so platform/toolchain rollovers stay predictable.
-    runs-on: macos-15
+    # Use the Intel macOS 15 pool to avoid the repeatedly unavailable ARM macOS 15 hosted pool.
+    # The build exports a universal app and already merges both cloudflared architectures.
+    runs-on: macos-15-intel
     needs: determine-version
     steps:
       - name: Checkout repository
