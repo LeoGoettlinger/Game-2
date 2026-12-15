@@ -109,9 +109,33 @@ func save_game() -> bool:
 
 func _merge_into(target: Dictionary, source: Dictionary) -> void:
 	for k in source.keys():
-		if target.has(k) and typeof(target[k]) == TYPE_DICTIONARY and typeof(source[k]) == TYPE_DICTIONARY:
-			_merge_into(target[k], source[k])
-		else:
+		if not target.has(k):
+			target[k] = source[k]
+			continue
+
+		var expected_type: int = typeof(target[k])
+		var loaded_type: int = typeof(source[k])
+		if str(k) in ["car_upgrades", "track_records", "drift_records", "ghosts"]:
+			if loaded_type == TYPE_DICTIONARY:
+				var valid_entries: Dictionary = {}
+				for entry_key in source[k]:
+					if typeof(source[k][entry_key]) == TYPE_DICTIONARY:
+						valid_entries[entry_key] = source[k][entry_key]
+				target[k] = valid_entries
+			continue
+		if expected_type == TYPE_DICTIONARY:
+			if loaded_type == TYPE_DICTIONARY:
+				_merge_into(target[k], source[k])
+			continue
+		if expected_type == TYPE_ARRAY:
+			if loaded_type == TYPE_ARRAY:
+				target[k] = source[k]
+			continue
+		# JSON numbers may be written with or without a decimal point. Accept either
+		# representation while rejecting strings/arrays that would break typed reads.
+		var both_numeric: bool = (expected_type == TYPE_INT or expected_type == TYPE_FLOAT) \
+			and (loaded_type == TYPE_INT or loaded_type == TYPE_FLOAT)
+		if expected_type == loaded_type or both_numeric:
 			target[k] = source[k]
 
 

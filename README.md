@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/LeoGoettlinger/Game-2/releases/latest">
-    <img src="https://img.shields.io/badge/Release-v3.0.1-ff4b2b?style=for-the-badge" alt="Release v3.0.1" />
+    <img src="https://img.shields.io/badge/Release-v3.0.2-ff4b2b?style=for-the-badge" alt="Release v3.0.2" />
   </a>
   <img src="https://img.shields.io/badge/Engine-Godot%204.4.1-478cbf?style=for-the-badge" alt="Godot 4.4.1" />
   <img src="https://img.shields.io/badge/Platforms-macOS%20%7C%20Linux%20%7C%20Windows-00d4ff?style=for-the-badge" alt="Platforms" />
@@ -25,16 +25,16 @@
 
 ## Download & Play
 
-Grab the ready-to-play desktop build for your OS from the **[Latest GitHub Release (v3.0.1)](https://github.com/LeoGoettlinger/Game-2/releases/latest)**:
+Grab the ready-to-play desktop build for your OS from the **[Latest GitHub Release (v3.0.2)](https://github.com/LeoGoettlinger/Game-2/releases/latest)**:
 
 | Platform | Package Format | How to Install / Run |
 |---|---|---|
-| **macOS** (Apple Silicon & Intel) | `.dmg` | Open `RacingLegends-3.0.1-macos-universal.dmg`, drag **Racing Legends.app** to **Applications** |
-| **Windows 64-bit** (Installer) | `.msi` | Double-click `RacingLegends-3.0.1-windows-x86_64.msi` for Start Menu & Desktop setup |
-| **Windows 64-bit** (Portable) | `.exe` | Double-click `RacingLegends-3.0.1-windows-x86_64.exe` directly — no installation needed |
-| **Linux** (Universal) | `.flatpak` | `flatpak install RacingLegends-3.0.1-linux-x86_64.flatpak && flatpak run com.racinglegends.RacingLegends` |
-| **Linux** (Debian / Ubuntu) | `.deb` | `sudo apt install ./RacingLegends-3.0.1-linux-amd64.deb` then run `racing-legends` |
-| **Linux** (Portable) | `.AppImage` | `chmod +x RacingLegends-3.0.1-linux-x86_64.AppImage && ./RacingLegends-3.0.1-linux-x86_64.AppImage` |
+| **macOS** (Apple Silicon & Intel) | `.dmg` | Open `RacingLegends-3.0.2-macos-universal.dmg`, drag **Racing Legends.app** to **Applications** |
+| **Windows 64-bit** (Installer) | `.msi` | Double-click `RacingLegends-3.0.2-windows-x86_64.msi` for Start Menu & Desktop setup |
+| **Windows 64-bit** (Portable) | `.exe` | Double-click `RacingLegends-3.0.2-windows-x86_64.exe` directly — no installation needed |
+| **Linux** (Universal) | `.flatpak` | `flatpak install RacingLegends-3.0.2-linux-x86_64.flatpak && flatpak run com.racinglegends.RacingLegends` |
+| **Linux** (Debian / Ubuntu) | `.deb` | `sudo apt install ./RacingLegends-3.0.2-linux-amd64.deb` then run `racing-legends` |
+| **Linux** (Portable) | `.AppImage` | `chmod +x RacingLegends-3.0.2-linux-x86_64.AppImage && ./RacingLegends-3.0.2-linux-x86_64.AppImage` |
 
 > Every desktop installer bundles official `cloudflared` for instant zero-config online hosting (and portable `.exe` auto-downloads it on first Host click). Verify downloads with `SHA256SUMS.txt`.
 
