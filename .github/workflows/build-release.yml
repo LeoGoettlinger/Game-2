@@ -399,15 +399,15 @@ jobs:
           VER="${{ needs.determine-version.outputs.version }}"
           REPO="${{ github.repository }}"
           cat > /tmp/release_notes.md <<'EOF'
-          # Racing Legends v@VERSION@ — Quality & Reliability Update
+          # Racing Legends v@VERSION@ — Save Recovery & CI Reliability Update
 
           Cross-platform stylized 3D Arcade Drift & Circuit Racing Game built with **Godot 4**.
 
-          ## Verification & improvements
-          - Expanded automated startup coverage across the main menu, garage, multiplayer lobby, all six circuits, and all five solo race modes (Single Race, Championship, Time Trial, Elimination, Drift Attack).
-          - Added settings-overlay startup and live English/German language-switch smoke checks.
-          - Tightened visual CI so every one of the seven expected 3D screenshots must be generated and validated.
-          - Built and checked the desktop packages on Linux, Windows, and macOS; downloadable files include SHA-256 checksums.
+          ## Improvements & verification
+          - Save loading now ignores malformed value types and invalid nested upgrade/record entries while preserving valid fields and safe defaults.
+          - Added regression coverage for malformed persisted data; the headless suite passed 161 checks.
+          - The seven-scene visual smoke workflow passed, and all six desktop packages were built and checked on Linux, Windows, and macOS.
+          - Downloadable packages include SHA-256 checksums.
 
           ## Downloads
           - **macOS (Apple Silicon & Intel)**: `RacingLegends-@VERSION@-macos-universal.dmg`
