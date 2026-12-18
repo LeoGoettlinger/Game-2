@@ -190,6 +190,8 @@ func _switch_view(v: View) -> void:
 			_build_join_wait_pin_view()
 		View.LOBBY:
 			_build_lobby_view()
+	if not _content_slot.get_children().is_empty():
+		UITheme.animate_menu_in(_content_slot.get_child(0) as Control, 0.20)
 
 
 # ==============================================================================
@@ -202,7 +204,10 @@ func _build_hub_view() -> void:
 
 	var stack := VBoxContainer.new()
 	stack.add_theme_constant_override("separation", 22)
-	stack.custom_minimum_size = Vector2(880, 0)
+	stack.custom_minimum_size = Vector2(
+		minf(880.0, maxf(320.0, _content_slot.get_viewport_rect().size.x - 72.0)),
+		0.0
+	)
 	center.add_child(stack)
 
 	# Driver Name bar
@@ -304,9 +309,9 @@ func _build_join_input_view() -> void:
 	_content_slot.add_child(center)
 
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(680, 320)
 	card.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_PANEL_LIGHT, UITheme.COL_ACCENT, 16))
 	center.add_child(card)
+	UITheme.fit_panel_to_viewport(card, Vector2(680, 320), 36.0)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 16)
@@ -395,9 +400,9 @@ func _build_join_wait_pin_view() -> void:
 	_content_slot.add_child(center)
 
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(680, 360)
 	card.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_PANEL_LIGHT, UITheme.COL_CYAN, 16))
 	center.add_child(card)
+	UITheme.fit_panel_to_viewport(card, Vector2(680, 360), 36.0)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 18)
@@ -852,7 +857,7 @@ func _refresh_lobby_ui() -> void:
 			kb.pressed.connect(func(): NetworkManager.kick_player(pid))
 			row.add_child(kb)
 
-	# 2. Local Car & Livery Picker (all 5 cars available in Multiplayer!)
+	# 2. Local Car & Livery Picker (all 7 cars available in Multiplayer!)
 	for ch in _car_grid.get_children():
 		ch.queue_free()
 	for car_d in DataManager.get_all_cars():

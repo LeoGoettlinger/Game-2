@@ -23,9 +23,9 @@ func _build_shell() -> void:
 	add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(780, 540)
 	panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_BG_PANEL, UITheme.COL_GOLD, 16, 2, 28, 22))
 	center.add_child(panel)
+	UITheme.fit_panel_to_viewport(panel, Vector2(940, 620), 32.0)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -41,6 +41,7 @@ func _build_shell() -> void:
 func show_results(results: Dictionary) -> void:
 	_last_results = results
 	visible = true
+	UITheme.animate_menu_in(self, 0.28)
 	for c in _content_vbox.get_children():
 		c.queue_free()
 

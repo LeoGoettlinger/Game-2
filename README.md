@@ -63,9 +63,10 @@ Grab the ready-to-play desktop build for your OS from the **[Latest GitHub Relea
   - **Elimination / Knockout** — Last-place racer is knocked out every 18 seconds until only 1 Legend remains.
   - **Drift Attack** — 90-second sideways combo challenge with `×1`–`×5` multipliers, per-track high scores & Gold / Silver / Bronze medals.
   - **Time Trial** — Solo hotlapping with medals and translucent **Ghost Car** replay.
-- **5 Handcrafted 3D Vehicles + 4×3 Garage Tuning**:
-  - `SOLARIS GT` • `KAZE DRIFTER` • `TITAN V8` • `AERO VECTOR` • `APEX PROTOTYPE`
-  - Upgrade **Engine, Turbo, Handling, and Drift Kit** (Lv 0 → 3) in the **3D Showroom Garage** with live stat updates, 5 paint liveries per car, and an interactive **Rev Engine** flame test.
+- **12 Handcrafted 3D Vehicles + 4×3 Garage Tuning**:
+  - `SOLARIS GT` • `KAZE DRIFTER` • `TITAN V8` • `AERO VECTOR` • `APEX PROTOTYPE` • `TEMPEST RALLY` • `BOREALIS E` • `AURORA GT` • `FALCON R` • `VORTEX X` • `ZENITH E` • `MONARCH 69`
+  - Upgrade **Engine, Turbo, Handling, and Drift Kit** (Lv 0 → 3) in the **3D Showroom Garage** with live stat updates, 3–5 paint liveries per car, treaded wheel meshes, and an interactive **Rev Engine** flame test.
+- **Richer PBR track and vehicle materials**: high-resolution biome ground maps, asphalt/terrain normal and roughness maps, rippled reflective water, layered guardrail trim, and clear-coated car paint.
 - **Dynamic Weather System**: Race any circuit in **Clear**, **Rain** (wet glossy asphalt, rain streaks, tire mist spray & slicker wet grip), **Snow** (frosty road & snowfall), or **Fog**.
 - **Arcade-Sim 60Hz Physics & Pro-Motorsport HUD**:
   - 3-Tier Drift-to-Boost, Perfect Launch start-line boost, Nitro afterburner, Slipstream drafting, and Live 4-Sector splits (`S1`–`S4`).

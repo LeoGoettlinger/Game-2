@@ -17,6 +17,7 @@ var boost_pad_distances: Array[float] = []
 var start_light_materials: Array[StandardMaterial3D] = []
 var _boost_pad_mat: StandardMaterial3D = null
 var _lava_mat: StandardMaterial3D = null
+var _ocean_mat: StandardMaterial3D = null
 var _weather_anchor: Node3D = null
 var _anim_time: float = 0.0
 
@@ -27,6 +28,8 @@ func _process(delta: float) -> void:
 		_boost_pad_mat.emission_energy_multiplier = 1.65 + 0.65 * sin(_anim_time * 5.2)
 	if _lava_mat != null:
 		_lava_mat.emission_energy_multiplier = 1.45 + 0.35 * sin(_anim_time * 2.1)
+	if _ocean_mat != null:
+		_ocean_mat.uv1_offset = Vector3(_anim_time * 0.008, _anim_time * 0.004, 0.0)
 
 
 func update_weather_anchor(world_pos: Vector3) -> void:
@@ -42,6 +45,7 @@ func build_track(data: Dictionary, weather: String = "clear", mirror: bool = fal
 	start_light_materials.clear()
 	_boost_pad_mat = null
 	_lava_mat = null
+	_ocean_mat = null
 	_weather_anchor = null
 
 	for child in get_children():
@@ -58,6 +62,7 @@ func build_track(data: Dictionary, weather: String = "clear", mirror: bool = fal
 	_build_curbs_mesh()
 	_build_shoulders_and_supports()
 	_build_barriers_mesh()
+	_build_guardrail_details()
 	_build_start_gantry()
 	_build_boost_pads()
 	_build_corner_chevrons()
@@ -130,9 +135,18 @@ func _build_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	env.ambient_light_color = Color(str(env_cfg.get("ambient_color", "#7788aa")))
 	env.ambient_light_energy = float(env_cfg.get("ambient_energy", 0.7))
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	# A restrained bloom lifts emissive signage and boost pads, while contrast keeps
+	# road markings readable in both bright daylight and neon/night circuits.
+	env.glow_enabled = true
+	env.glow_intensity = 0.52 if weather_mode == "clear" else 0.68
+	env.glow_bloom = 0.08
+	env.glow_hdr_threshold = 1.35
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.04
 	env.fog_enabled = true
 	env.fog_light_color = fog_col
 	env.fog_density = fog_den
@@ -171,6 +185,10 @@ func _build_world_ground() -> void:
 		ground_mat.albedo_texture = g_tex
 		ground_mat.uv1_scale = Vector3(48.0, 48.0, 1.0)
 	ground_mat.roughness = 0.92
+	ground_mat.normal_enabled = true
+	ground_mat.normal_texture = _load_tex("res://assets/textures/ground_normal.png")
+	ground_mat.normal_scale = 0.34
+	ground_mat.roughness_texture = _load_tex("res://assets/textures/ground_roughness.png")
 	ground_mesh.material = ground_mat
 
 	var ground_mi := MeshInstance3D.new()
@@ -193,8 +211,15 @@ func _build_world_ground() -> void:
 			ocean_mat.roughness = 0.35
 			_lava_mat = ocean_mat
 		else:
-			ocean_mat.metallic = 0.25
-			ocean_mat.roughness = 0.16
+			ocean_mat.metallic = 0.24
+			ocean_mat.roughness = 0.20
+			ocean_mat.clearcoat_enabled = true
+			ocean_mat.clearcoat = 0.36
+			ocean_mat.normal_enabled = true
+			ocean_mat.normal_texture = _load_tex("res://assets/textures/water_normal.png")
+			ocean_mat.normal_scale = 0.18
+			ocean_mat.uv1_scale = Vector3(18.0, 18.0, 1.0)
+			_ocean_mat = ocean_mat
 		ocean_mesh.material = ocean_mat
 
 		var ocean_mi := MeshInstance3D.new()
@@ -298,17 +323,28 @@ func _build_road_mesh() -> void:
 	if tex != null:
 		road_mat.albedo_texture = tex
 	var is_night := bool(track_data.get("environment", {}).get("is_night", false))
+	road_mat.clearcoat_enabled = true
+	road_mat.normal_enabled = true
+	road_mat.normal_texture = _load_tex("res://assets/textures/asphalt_normal.png")
+	road_mat.normal_scale = 0.24
+	road_mat.roughness_texture = _load_tex("res://assets/textures/asphalt_roughness.png")
 	if weather_mode == "rain":
-		road_mat.roughness = 0.14
+		road_mat.roughness = 0.12
 		road_mat.metallic = 0.28
+		road_mat.clearcoat = 0.72
+		road_mat.clearcoat_roughness = 0.08
 		road_mat.albedo_color = Color(0.84, 0.88, 0.95)
 	elif weather_mode == "snow":
 		road_mat.roughness = 0.34
 		road_mat.metallic = 0.08
+		road_mat.clearcoat = 0.12
+		road_mat.clearcoat_roughness = 0.40
 		road_mat.albedo_color = Color(0.90, 0.94, 1.0)
 	else:
-		road_mat.roughness = 0.28 if is_night else 0.72
+		road_mat.roughness = 0.24 if is_night else 0.66
 		road_mat.metallic = 0.22 if is_night else 0.04
+		road_mat.clearcoat = 0.28 if is_night else 0.10
+		road_mat.clearcoat_roughness = 0.18 if is_night else 0.34
 	st.set_material(road_mat)
 
 	var mi := MeshInstance3D.new()
@@ -438,6 +474,10 @@ func _build_shoulders_and_supports() -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = _load_tex(str(track_data.get("ground_texture", "res://assets/textures/ground_coastal.png")))
 	mat.roughness = 0.9
+	mat.normal_enabled = true
+	mat.normal_texture = _load_tex("res://assets/textures/ground_normal.png")
+	mat.normal_scale = 0.34
+	mat.roughness_texture = _load_tex("res://assets/textures/ground_roughness.png")
 	st.set_material(mat)
 	var mi := MeshInstance3D.new()
 	mi.name = "ShouldersMesh"
@@ -513,6 +553,66 @@ func _build_barriers_mesh() -> void:
 
 	var mi := MeshInstance3D.new()
 	mi.name = "BarriersMesh"
+	mi.mesh = st.commit()
+	add_child(mi)
+
+
+func _build_guardrail_details() -> void:
+	var n := spline.get_sample_count()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var v_scale := 1.0 / 14.0
+
+	for side: float in [-1.0, 1.0]:
+		for i in range(n):
+			var s0 := spline.samples[i]
+			var s1 := spline.samples[(i + 1) % n]
+			var d0 := float(s0["distance"])
+			var d1 := spline.total_length if i == n - 1 else float(s1["distance"])
+			var p0: Vector3 = s0["pos"]
+			var p1: Vector3 = s1["pos"]
+			var r0: Vector3 = s0["right"]
+			var r1: Vector3 = s1["right"]
+			var u0: Vector3 = s0["up"]
+			var u1: Vector3 = s1["up"]
+			var off0 := float(s0["half_width"]) + CURB_WIDTH + SHOULDER_EXTRA - 0.22
+			var off1 := float(s1["half_width"]) + CURB_WIDTH + SHOULDER_EXTRA - 0.22
+			var inward0 := -r0 * side
+			var inward1 := -r1 * side
+
+			for rail_height: float in [0.42, 0.82]:
+				var base0 := p0 + r0 * (side * off0) + inward0 * 0.045 + u0 * rail_height
+				var base1 := p1 + r1 * (side * off1) + inward1 * 0.045 + u1 * rail_height
+				var top0 := base0 + u0 * 0.075
+				var top1 := base1 + u1 * 0.075
+				_add_quad_st(
+					st,
+					base0,
+					top0,
+					top1,
+					base1,
+					inward0,
+					inward1,
+					Vector2(0.0, d0 * v_scale),
+					Vector2(0.0, d0 * v_scale + 0.1),
+					Vector2(1.0, d1 * v_scale + 0.1),
+					Vector2(1.0, d1 * v_scale)
+				)
+
+	var rail_mat := StandardMaterial3D.new()
+	rail_mat.albedo_color = Color(0.48, 0.54, 0.62)
+	rail_mat.metallic = 0.76
+	rail_mat.roughness = 0.32
+	rail_mat.clearcoat_enabled = true
+	rail_mat.clearcoat = 0.18
+	if bool(track_data.get("environment", {}).get("is_night", false)):
+		rail_mat.emission_enabled = true
+		rail_mat.emission = Color(0.08, 0.18, 0.26)
+		rail_mat.emission_energy_multiplier = 0.35
+	st.set_material(rail_mat)
+
+	var mi := MeshInstance3D.new()
+	mi.name = "GuardrailTrim"
 	mi.mesh = st.commit()
 	add_child(mi)
 

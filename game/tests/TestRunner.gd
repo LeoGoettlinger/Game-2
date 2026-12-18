@@ -43,10 +43,36 @@ func _assert(cond: bool, msg: String) -> void:
 func _run_data_tests() -> void:
 	print("-- Testing DataManager & Assets --")
 	var cars := DataManager.get_all_cars()
-	_assert(cars.size() == 5, "Expected 5 cars, got %d" % cars.size())
+	_assert(cars.size() == 12, "Expected 12 cars, got %d" % cars.size())
+	for texture_path in [
+		"res://assets/textures/asphalt_normal.png",
+		"res://assets/textures/asphalt_roughness.png",
+		"res://assets/textures/ground_normal.png",
+		"res://assets/textures/ground_roughness.png",
+		"res://assets/textures/water_normal.png",
+		"res://assets/textures/car_paint_normal.png",
+		"res://assets/textures/car_paint_roughness.png",
+	]:
+		_assert(ResourceLoader.exists(texture_path), "Missing PBR texture: %s" % texture_path)
+	var seen_models: Dictionary = {}
+	var seen_physics: Dictionary = {}
 	for c in cars:
+		var cid: String = str(c["id"])
 		_assert(ResourceLoader.exists(str(c["model"])), "Missing car model: %s" % str(c["model"]))
-		_assert((c.get("liveries", []) as Array).size() >= 3, "Car %s needs >= 3 liveries" % str(c["id"]))
+		_assert(not seen_models.has(str(c["model"])), "Car %s reuses another car's model" % cid)
+		seen_models[str(c["model"])] = true
+		_assert((c.get("liveries", []) as Array).size() >= 3, "Car %s needs >= 3 liveries" % cid)
+		var car_stats: Dictionary = c.get("stats", {})
+		var car_physics: Dictionary = c.get("physics", {})
+		for stat_name in ["speed", "acceleration", "handling", "drift", "nitro"]:
+			_assert(car_stats.has(stat_name) and int(car_stats.get(stat_name, -1)) in range(0, 101), "%s has missing/out-of-range %s stat" % [cid, stat_name])
+		var configured := CarPhysics.new()
+		configured.configure(c)
+		_assert(is_equal_approx(configured.top_speed, float(car_physics.get("top_speed", -1.0))), "%s top speed was not loaded from car data" % cid)
+		_assert(configured.acceleration > 0.0 and configured.grip_normal > 0.0 and configured.nitro_capacity > 0.0, "%s has invalid driving parameters" % cid)
+		var physics_signature := "%0.2f/%0.2f/%0.2f/%0.2f/%0.2f" % [configured.top_speed, configured.acceleration, configured.grip_normal, configured.drift_charge_rate, configured.nitro_capacity]
+		_assert(not seen_physics.has(physics_signature), "Car %s duplicates another car's driving profile" % cid)
+		seen_physics[physics_signature] = cid
 
 	var tracks := DataManager.get_all_tracks()
 	_assert(tracks.size() == 6, "Expected 6 tracks, got %d" % tracks.size())
@@ -382,7 +408,9 @@ func _run_v3_tuning_and_achievements_tests() -> void:
 	var v3_path := "user://test_v3_save.json"
 	SaveManager.load_game(v3_path)
 	SaveManager.data = SaveManager.create_default_data()
-	SaveManager.add_credits(3000)
+	SaveManager.add_credits(9000)
+	_assert(not SaveManager.is_car_unlocked("tempest_rally"), "Tempest Rally should start locked")
+	_assert(not SaveManager.is_car_unlocked("borealis_electric"), "Borealis E should start locked")
 	var base_car: Dictionary = SaveManager.get_effective_car_data("solaris_gt", true)
 	var base_top: float = float((base_car["physics"] as Dictionary)["top_speed"])
 	var base_nitro: float = float((base_car["physics"] as Dictionary)["nitro_accel"])
@@ -402,6 +430,16 @@ func _run_v3_tuning_and_achievements_tests() -> void:
 	_assert(float((tuned_car["physics"] as Dictionary)["nitro_accel"]) > base_nitro * 1.04, "Turbo upgrade did not boost nitro_accel")
 	_assert(float((tuned_car["physics"] as Dictionary)["grip_normal"]) > base_grip * 1.03, "Handling upgrade did not boost grip_normal")
 	_assert(absf(float((stock_car["physics"] as Dictionary)["top_speed"]) - base_top) < 0.01, "Fair Stock Cars bypass failed")
+
+	# The new cars use the same career unlock and upgrade path as the existing garage cars.
+	_assert(SaveManager.unlock_car("tempest_rally", 2600), "Could not unlock Tempest Rally from the garage")
+	SaveManager.set_selected_car("tempest_rally")
+	_assert(SaveManager.get_selected_car() == "tempest_rally", "Garage failed to select Tempest Rally")
+	var tempest_stock: Dictionary = SaveManager.get_effective_car_data("tempest_rally", true)
+	_assert(SaveManager.purchase_upgrade("tempest_rally", "engine"), "Tempest Rally engine upgrade purchase failed")
+	var tempest_tuned: Dictionary = SaveManager.get_effective_car_data("tempest_rally", false)
+	_assert(float((tempest_tuned["physics"] as Dictionary)["top_speed"]) > float((tempest_stock["physics"] as Dictionary)["top_speed"]), "Tempest Rally upgrade did not affect driving physics")
+	_assert(SaveManager.unlock_car("borealis_electric", 4200), "Could not unlock Borealis E from the garage")
 
 	# Achievement unlock & idempotency
 	var cr_before: int = SaveManager.get_credits()

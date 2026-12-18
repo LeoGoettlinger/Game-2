@@ -24,6 +24,7 @@ config/icon="res://icon.png"
 buses/default_bus_layout="res://default_bus_layout.tres"
 
 [autoload]
+SceneTransition="*res://scripts/ui/SceneTransition.gd"
 
 EventBus="*res://scripts/autoload/EventBus.gd"
 DataManager="*res://scripts/autoload/DataManager.gd"

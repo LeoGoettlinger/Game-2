@@ -15,7 +15,13 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_build_ui()
+	visibility_changed.connect(_on_visibility_changed)
 	EventBus.language_changed.connect(_on_language_changed)
+
+
+func _on_visibility_changed() -> void:
+	if visible and _panel != null:
+		UITheme.animate_menu_in(_panel)
 
 
 func _on_language_changed(_lang: String) -> void:
@@ -33,9 +39,9 @@ func _build_ui() -> void:
 	add_child(center)
 
 	_panel = PanelContainer.new()
-	_panel.custom_minimum_size = Vector2(760, 560)
 	_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_BG_PANEL, UITheme.COL_CYAN, 14, 2, 24, 20))
 	center.add_child(_panel)
+	UITheme.fit_panel_to_viewport(_panel, Vector2(900, 660), 32.0)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL

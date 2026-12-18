@@ -17,6 +17,8 @@ var _wrong_way_label: Label
 var _countdown_label: Label
 var _banner_label: Label
 var _hint_label: Label
+var _tutorial_label: Label
+var _tutorial_elapsed: float = 0.0
 
 var _tacho: TachometerControl
 var _minimap: MinimapControl
@@ -65,6 +67,8 @@ func _ready() -> void:
 func bind_race(rm: RaceManager) -> void:
 	_race_manager = rm
 	_hint_fade = 8.5
+	_tutorial_elapsed = 0.0
+	_tutorial_label.visible = GameState.tutorial_active
 	_banner_timer = 0.0
 	_split_timer = 0.0
 	_banner_label.visible = false
@@ -237,6 +241,17 @@ func _build_hud() -> void:
 	_hint_label.add_theme_color_override("font_color", Color(0.88, 0.92, 0.98, 0.85))
 	add_child(_hint_label)
 
+	_tutorial_label = Label.new()
+	_tutorial_label.set_anchors_preset(PRESET_TOP_WIDE)
+	_tutorial_label.offset_top = 112
+	_tutorial_label.offset_bottom = 162
+	_tutorial_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tutorial_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_tutorial_label.add_theme_font_size_override("font_size", 22)
+	_tutorial_label.add_theme_color_override("font_color", UITheme.COL_GOLD)
+	_tutorial_label.visible = false
+	add_child(_tutorial_label)
+
 	# BOTTOM-RIGHT: Vector Tachometer & Speedometer
 	_tacho = TachometerControl.new()
 	_tacho.set_anchors_preset(PRESET_BOTTOM_RIGHT)
@@ -331,6 +346,18 @@ func _process(dt: float) -> void:
 
 	var car := _race_manager.player_car
 	var phys := car.physics
+	if GameState.tutorial_active:
+		var elapsed := _race_manager.race_elapsed
+		var tutorial_key := "tutorial_step_1"
+		if elapsed >= 28.0:
+			tutorial_key = "tutorial_step_5"
+		elif elapsed >= 20.0:
+			tutorial_key = "tutorial_step_4"
+		elif elapsed >= 12.0:
+			tutorial_key = "tutorial_step_3"
+		elif elapsed >= 5.0:
+			tutorial_key = "tutorial_step_2"
+		_tutorial_label.text = Localization.t(tutorial_key)
 	var use_mph := str(SaveManager.get_setting("units", "kmh")) == "mph"
 	var spd := phys.get_speed_mph() if use_mph else phys.get_speed_kmh()
 	var unit_txt := "MPH" if use_mph else "KM/H"

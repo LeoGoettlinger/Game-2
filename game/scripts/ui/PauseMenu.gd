@@ -14,7 +14,13 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_build_ui()
+	visibility_changed.connect(_on_visibility_changed)
 	EventBus.language_changed.connect(_on_language_changed)
+
+
+func _on_visibility_changed() -> void:
+	if visible:
+		UITheme.animate_menu_in(self)
 
 
 func _on_language_changed(_lang: String) -> void:
@@ -32,9 +38,9 @@ func _build_ui() -> void:
 	add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(360, 340)
 	panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_BG_PANEL, UITheme.COL_ACCENT, 14, 2, 28, 24))
 	center.add_child(panel)
+	UITheme.fit_panel_to_viewport(panel, Vector2(420, 390), 32.0)
 
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 14)

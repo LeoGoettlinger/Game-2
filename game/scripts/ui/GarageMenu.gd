@@ -1,6 +1,6 @@
 class_name GarageMenu
 extends Node3D
-## 3D Rotating Showroom Garage: Inspect all 5 vehicles on a lit turntable pedestal,
+## 3D Rotating Showroom Garage: Inspect the full vehicle roster on a lit turntable pedestal,
 ## compare real vehicle stat bars, switch paint liveries live, and unlock cars with Career Credits.
 
 var _turntable: Node3D
@@ -49,13 +49,31 @@ func _build_3d_showroom() -> void:
 	env.ambient_light_color = Color(0.55, 0.65, 0.85)
 	env.ambient_light_energy = 0.85
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.glow_enabled = true
+	env.glow_intensity = 0.72
+	env.glow_bloom = 0.12
+	env.glow_hdr_threshold = 1.05
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.08
+	env.adjustment_saturation = 1.08
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	world_env.environment = env
 	add_child(world_env)
+
+	var showroom_probe := ReflectionProbe3D.new()
+	showroom_probe.name = "ShowroomReflectionProbe"
+	showroom_probe.size = Vector3(20.0, 10.0, 18.0)
+	showroom_probe.update_mode = ReflectionProbe3D.UPDATE_ALWAYS
+	showroom_probe.intensity = 0.72
+	showroom_probe.position = Vector3(0.0, 3.5, 0.0)
+	add_child(showroom_probe)
 
 	# Key + Rim Lights
 	var key_light := DirectionalLight3D.new()
 	key_light.light_color = Color(1.0, 0.96, 0.90)
 	key_light.light_energy = 1.65
+	key_light.shadow_enabled = true
+	key_light.directional_shadow_max_distance = 45.0
 	key_light.rotation_degrees = Vector3(-42.0, 38.0, 0.0)
 	add_child(key_light)
 
@@ -78,13 +96,21 @@ func _build_3d_showroom() -> void:
 	floor_mesh.size = Vector2(40.0, 40.0)
 	var floor_mat := StandardMaterial3D.new()
 	floor_mat.albedo_color = Color(0.06, 0.08, 0.13)
-	floor_mat.metallic = 0.35
-	floor_mat.roughness = 0.25
+	floor_mat.metallic = 0.38
+	floor_mat.roughness = 0.32
+	floor_mat.normal_enabled = true
+	floor_mat.normal_texture = load("res://assets/textures/ground_normal.png") as Texture2D
+	floor_mat.normal_scale = 0.08
+	floor_mat.roughness_texture = load("res://assets/textures/ground_roughness.png") as Texture2D
+	floor_mat.uv1_scale = Vector3(14.0, 14.0, 1.0)
+	floor_mat.clearcoat_enabled = true
+	floor_mat.clearcoat = 0.28
 	floor_mesh.material = floor_mat
 	var floor_mi := MeshInstance3D.new()
 	floor_mi.mesh = floor_mesh
 	floor_mi.position = Vector3(0.0, -0.22, 0.0)
 	add_child(floor_mi)
+	_build_showroom_backdrop()
 
 	# Glowing Metallic Turntable Pedestal
 	_turntable = Node3D.new()
@@ -131,6 +157,77 @@ func _build_3d_showroom() -> void:
 	cam.current = true
 
 
+func _build_showroom_backdrop() -> void:
+	# Layered metallic wall panels and emissive light bars make the car read clearly
+	# against the dark showroom without filling the view with distracting scenery.
+	var wall_mat := StandardMaterial3D.new()
+	wall_mat.albedo_color = Color(0.035, 0.045, 0.075)
+	wall_mat.metallic = 0.58
+	wall_mat.roughness = 0.36
+	var wall_mesh := BoxMesh.new()
+	wall_mesh.size = Vector3(32.0, 11.0, 0.45)
+	wall_mesh.material = wall_mat
+	var wall := MeshInstance3D.new()
+	wall.name = "ShowroomFeatureWall"
+	wall.mesh = wall_mesh
+	wall.position = Vector3(0.0, 4.8, -8.5)
+	add_child(wall)
+
+	var panel_mat := StandardMaterial3D.new()
+	panel_mat.albedo_color = Color(0.075, 0.09, 0.14)
+	panel_mat.metallic = 0.72
+	panel_mat.roughness = 0.28
+	for i in range(7):
+		var panel_mesh := BoxMesh.new()
+		panel_mesh.size = Vector3(3.4, 7.8, 0.08)
+		panel_mesh.material = panel_mat
+		var panel := MeshInstance3D.new()
+		panel.mesh = panel_mesh
+		panel.position = Vector3(-12.0 + float(i) * 4.0, 4.8, -8.20)
+		add_child(panel)
+
+	var cyan_mat := _make_showroom_emission(Color(0.0, 0.82, 1.0), 2.0)
+	var rose_mat := _make_showroom_emission(Color(1.0, 0.22, 0.48), 1.45)
+	for i in range(6):
+		var strip_mesh := BoxMesh.new()
+		strip_mesh.size = Vector3(0.055, 7.4, 0.10)
+		strip_mesh.material = cyan_mat if i % 2 == 0 else rose_mat
+		var strip := MeshInstance3D.new()
+		strip.mesh = strip_mesh
+		strip.position = Vector3(-10.0 + float(i) * 4.0, 4.8, -8.08)
+		add_child(strip)
+
+	# Subtle floor inlays frame the rotating platform like a studio display bay.
+	for radius in [5.2, 6.0]:
+		var inlay := TorusMesh.new()
+		inlay.inner_radius = float(radius) - 0.018
+		inlay.outer_radius = float(radius) + 0.018
+		var inlay_mat := _make_showroom_emission(Color(0.0, 0.62, 0.82), 0.72)
+		inlay.material = inlay_mat
+		var inlay_mi := MeshInstance3D.new()
+		inlay_mi.mesh = inlay
+		inlay_mi.position = Vector3(0.0, -0.19, 0.0)
+		add_child(inlay_mi)
+
+	var ceiling_bar := MeshInstance3D.new()
+	var bar_mesh := BoxMesh.new()
+	bar_mesh.size = Vector3(15.0, 0.12, 0.28)
+	bar_mesh.material = _make_showroom_emission(Color(0.52, 0.82, 1.0), 1.15)
+	ceiling_bar.mesh = bar_mesh
+	ceiling_bar.position = Vector3(0.0, 9.0, -2.4)
+	add_child(ceiling_bar)
+
+
+func _make_showroom_emission(color: Color, energy: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.emission_enabled = true
+	material.emission = color
+	material.emission_energy_multiplier = energy
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return material
+
+
 func _build_ui_overlay() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -167,10 +264,11 @@ func _build_ui_overlay() -> void:
 	top.add_child(_credits_lbl)
 
 	# Bottom-Left Prev / Next Car Switcher
+	var available_size := root.get_viewport_rect().size
 	var nav_row := HBoxContainer.new()
 	nav_row.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	nav_row.offset_left = 38
-	nav_row.offset_right = 460
+	nav_row.offset_left = 24
+	nav_row.offset_right = minf(446.0, maxf(340.0, available_size.x * 0.46))
 	nav_row.offset_top = -84
 	nav_row.offset_bottom = -28
 	nav_row.add_theme_constant_override("separation", 16)
@@ -193,12 +291,15 @@ func _build_ui_overlay() -> void:
 	# Right Info & Customization Panel (Scrollable so Stats + Liveries + 4x3 Upgrades fit 720p & 4K cleanly!)
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	panel.offset_left = -465
-	panel.offset_right = -24
-	panel.offset_top = -290
-	panel.offset_bottom = 310
+	var panel_width := minf(465.0, maxf(340.0, available_size.x * 0.37))
+	var panel_height := minf(600.0, maxf(320.0, available_size.y - 100.0))
+	panel.offset_left = -panel_width
+	panel.offset_right = -24.0
+	panel.offset_top = -panel_height * 0.5
+	panel.offset_bottom = panel_height * 0.5
 	panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_BG_PANEL, UITheme.COL_CYAN, 14, 2, 20, 16))
 	root.add_child(panel)
+	UITheme.animate_menu_in(panel, 0.30)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL

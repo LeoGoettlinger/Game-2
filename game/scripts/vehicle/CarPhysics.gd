@@ -192,7 +192,7 @@ func step(
 	# 3. Steering & Drift State Machine
 	steer_angle = lerpf(steer_angle, steer_in * 0.44, dt * 12.0)
 
-	var can_start_drift := drift_held and forward_speed > 15.0 and absf(steer_in) > 0.14 and absf(lateral_offset) <= half_width + 2.1
+	var can_start_drift := drift_held and forward_speed > 11.5 and absf(steer_in) > 0.09 and absf(lateral_offset) <= half_width + 2.8
 	if not is_drifting and can_start_drift:
 		is_drifting = true
 		drift_dir = signf(steer_in)
@@ -240,7 +240,7 @@ func step(
 	# Speed-sensitive steering response
 	var speed_ratio := clampf(absf(forward_speed) / maxf(1.0, top_speed), 0.0, 1.2)
 	var low_speed_ramp := clampf(absf(forward_speed) / 7.5, 0.0, 1.0)
-	var high_speed_damping := lerpf(1.0, 0.56, clampf(speed_ratio, 0.0, 1.0))
+	var high_speed_damping := lerpf(1.0, 0.64, clampf(speed_ratio, 0.0, 1.0))
 	var reverse_sign := -1.0 if forward_speed < -0.5 else 1.0
 
 	var effective_steer := steer_in

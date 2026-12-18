@@ -35,10 +35,16 @@ func _ready() -> void:
 	_chosen_mirror = GameState.mirror_mode
 
 	_build_ui()
+	if not GameState.intro_played_this_session:
+		GameState.intro_played_this_session = true
+		_show_game_intro()
 	AudioManager.play_music("res://assets/audio/music/music_menu.wav")
 	EventBus.language_changed.connect(_on_language_changed)
 	EventBus.save_data_changed.connect(_refresh_career_bar)
 
+
+func _show_game_intro() -> void:
+	SceneTransition.play_startup()
 
 func _on_language_changed(_lang: String) -> void:
 	_refresh_all_texts()
@@ -68,12 +74,15 @@ func _build_ui() -> void:
 	scrim.color = Color(0.03, 0.04, 0.09, 0.48)
 	add_child(scrim)
 
+	var viewport_size := get_viewport_rect().size
+
 	# Top-Right Career Credits & Trophies Pill
 	var top_bar := PanelContainer.new()
 	top_bar.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.05, 0.07, 0.13, 0.88), UITheme.COL_GOLD, 10, 2, 18, 10))
 	top_bar.set_anchors_preset(PRESET_TOP_RIGHT)
-	top_bar.offset_left = -360
-	top_bar.offset_right = -24
+	var top_bar_width := minf(336.0, maxf(220.0, viewport_size.x * 0.40))
+	top_bar.offset_left = -top_bar_width - 24.0
+	top_bar.offset_right = -24.0
 	top_bar.offset_top = 20
 	top_bar.offset_bottom = 68
 	add_child(top_bar)
@@ -88,15 +97,24 @@ func _build_ui() -> void:
 	_home_panel = PanelContainer.new()
 	_home_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.05, 0.07, 0.13, 0.86), UITheme.COL_ACCENT, 16, 2, 28, 18))
 	_home_panel.set_anchors_preset(PRESET_CENTER_LEFT)
-	_home_panel.offset_left = 44
-	_home_panel.offset_right = 474
-	_home_panel.offset_top = -332
-	_home_panel.offset_bottom = 332
+	var home_width := minf(430.0, maxf(240.0, viewport_size.x * 0.42))
+	var home_height := minf(664.0, maxf(280.0, viewport_size.y - 36.0))
+	_home_panel.offset_left = 22.0
+	_home_panel.offset_right = 22.0 + home_width
+	_home_panel.offset_top = -home_height * 0.5
+	_home_panel.offset_bottom = home_height * 0.5
 	add_child(_home_panel)
+	UITheme.animate_menu_in(_home_panel, 0.32)
+
+	var home_scroll := ScrollContainer.new()
+	home_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	home_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	home_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_home_panel.add_child(home_scroll)
 
 	var home_vb := VBoxContainer.new()
 	home_vb.add_theme_constant_override("separation", 7)
-	_home_panel.add_child(home_vb)
+	home_scroll.add_child(home_vb)
 
 	var title_lbl := Label.new()
 	title_lbl.text = "RACING LEGENDS"
@@ -117,6 +135,7 @@ func _build_ui() -> void:
 		["champ", "menu_championship", true, UITheme.COL_ACCENT],
 		["multi", "menu_multiplayer", true, UITheme.COL_CYAN],
 		["single", "menu_single_race", false, UITheme.COL_CYAN],
+		["tutorial", "menu_tutorial", false, UITheme.COL_GOLD],
 		["elim", "menu_elimination", false, Color("#f43f5e")],
 		["drift", "menu_drift_attack", false, Color("#a855f7")],
 		["trial", "menu_time_trial", false, UITheme.COL_CYAN],
@@ -136,6 +155,7 @@ func _build_ui() -> void:
 	(_home_buttons["champ"][0] as Button).pressed.connect(func(): _open_setup(GameState.RaceMode.CHAMPIONSHIP))
 	(_home_buttons["multi"][0] as Button).pressed.connect(func(): GameState.goto_multiplayer())
 	(_home_buttons["single"][0] as Button).pressed.connect(func(): _open_setup(GameState.RaceMode.SINGLE_RACE))
+	(_home_buttons["tutorial"][0] as Button).pressed.connect(_launch_tutorial)
 	(_home_buttons["elim"][0] as Button).pressed.connect(func(): _open_setup(GameState.RaceMode.ELIMINATION))
 	(_home_buttons["drift"][0] as Button).pressed.connect(func(): _open_setup(GameState.RaceMode.DRIFT_ATTACK))
 	(_home_buttons["trial"][0] as Button).pressed.connect(func(): _open_setup(GameState.RaceMode.TIME_TRIAL))
@@ -227,6 +247,7 @@ func _open_setup(mode: int) -> void:
 	_setup_panel.visible = true
 	GameState.change_state(GameState.State.RACE_SETUP)
 	_rebuild_setup_panel()
+	UITheme.animate_menu_in(_setup_panel, 0.24)
 
 
 func _close_setup() -> void:
@@ -234,6 +255,7 @@ func _close_setup() -> void:
 	if _achievements_panel != null:
 		_achievements_panel.visible = false
 	_home_panel.visible = true
+	UITheme.animate_menu_in(_home_panel, 0.20)
 	GameState.change_state(GameState.State.MAIN_MENU)
 
 
@@ -242,6 +264,7 @@ func _open_achievements() -> void:
 	_setup_panel.visible = false
 	_achievements_panel.visible = true
 	_rebuild_achievements_panel()
+	UITheme.animate_menu_in(_achievements_panel, 0.24)
 
 
 func _rebuild_achievements_panel() -> void:
@@ -417,8 +440,10 @@ func _rebuild_setup_panel() -> void:
 	c_lbl.add_theme_color_override("font_color", UITheme.COL_CYAN)
 	_setup_vbox.add_child(c_lbl)
 
-	var car_row := HBoxContainer.new()
-	car_row.add_theme_constant_override("separation", 10)
+	var car_row := GridContainer.new()
+	car_row.columns = 3
+	car_row.add_theme_constant_override("h_separation", 10)
+	car_row.add_theme_constant_override("v_separation", 8)
 	_setup_vbox.add_child(car_row)
 
 	for car in DataManager.get_all_cars():
@@ -531,6 +556,10 @@ func _rebuild_setup_panel() -> void:
 	UITheme.style_button(start_btn, true, UITheme.COL_ACCENT)
 	start_btn.pressed.connect(_launch_race)
 	cta_row.add_child(start_btn)
+
+
+func _launch_tutorial() -> void:
+	GameState.start_tutorial(_chosen_track, _chosen_car)
 
 
 func _launch_race() -> void:

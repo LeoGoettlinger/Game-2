@@ -1,0 +1,44 @@
+{
+  "id": "borealis_electric",
+  "name": "BOREALIS E",
+  "class_key": "class_electric",
+  "desc_key": "car_desc_borealis",
+  "model": "res://assets/models/car_borealis_electric.glb",
+  "price": 4200,
+  "unlocked_by_default": false,
+  "stats": {
+    "speed": 93,
+    "acceleration": 96,
+    "handling": 78,
+    "drift": 68,
+    "nitro": 90
+  },
+  "physics": {
+    "top_speed": 76.0,
+    "acceleration": 40.5,
+    "brake_force": 55.0,
+    "steer_rate": 2.22,
+    "grip_normal": 10.8,
+    "grip_drift": 3.15,
+    "drift_steer_boost": 1.22,
+    "nitro_accel": 26.0,
+    "nitro_top_bonus": 19.0,
+    "nitro_capacity": 112.0,
+    "nitro_burn_rate": 23.0,
+    "mass": 1.06,
+    "engine_pitch_base": 0.82
+  },
+  "wheel_positions": [
+    [-0.88, 0.34, -1.30],
+    [0.88, 0.34, -1.30],
+    [-0.90, 0.34, 1.28],
+    [0.90, 0.34, 1.28]
+  ],
+  "liveries": [
+    { "name": "Aurora Blue", "primary": "#168bd3", "accent": "#b8f5ff" },
+    { "name": "Polar White", "primary": "#f0f6fb", "accent": "#13a6c8" },
+    { "name": "Midnight Pulse", "primary": "#1b2544", "accent": "#51e6ff" },
+    { "name": "Aurora Violet", "primary": "#5638a3", "accent": "#f17fd6" },
+    { "name": "Glacier Green", "primary": "#2c9a82", "accent": "#d8fff4" }
+  ]
+}

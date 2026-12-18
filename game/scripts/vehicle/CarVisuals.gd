@@ -399,6 +399,12 @@ func _make_particle_emitter(
 	return p
 
 
+func _load_material_texture(path: String) -> Texture2D:
+	if ResourceLoader.exists(path):
+		return load(path) as Texture2D
+	return null
+
+
 func _apply_livery(node: Node, primary: Color, accent: Color) -> void:
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
@@ -406,14 +412,35 @@ func _apply_livery(node: Node, primary: Color, accent: Color) -> void:
 		if nm.begins_with("PaintBody"):
 			var pm := StandardMaterial3D.new()
 			pm.albedo_color = primary
-			pm.metallic = 0.62
-			pm.roughness = 0.22
+			pm.metallic = 0.68
+			pm.roughness = 0.24
+			pm.clearcoat_enabled = true
+			pm.clearcoat = 0.48
+			pm.clearcoat_roughness = 0.16
+			var paint_normal := _load_material_texture("res://assets/textures/car_paint_normal.png")
+			if paint_normal != null:
+				pm.normal_enabled = true
+				pm.normal_texture = paint_normal
+				pm.normal_scale = 0.18
+			pm.roughness_texture = _load_material_texture("res://assets/textures/car_paint_roughness.png")
 			mi.material_override = pm
 		elif nm.begins_with("PaintAccent"):
 			var am := StandardMaterial3D.new()
 			am.albedo_color = accent
-			am.metallic = 0.35
-			am.roughness = 0.26
+			am.metallic = 0.36
+			am.roughness = 0.28
+			am.clearcoat_enabled = true
+			am.clearcoat = 0.24
+			var accent_normal := _load_material_texture(
+				"res://assets/textures/car_paint_normal.png"
+			)
+			if accent_normal != null:
+				am.normal_enabled = true
+				am.normal_texture = accent_normal
+				am.normal_scale = 0.12
+			am.roughness_texture = _load_material_texture(
+				"res://assets/textures/car_paint_roughness.png"
+			)
 			mi.material_override = am
 		elif nm.begins_with("Taillight"):
 			_taillight_mat = StandardMaterial3D.new()

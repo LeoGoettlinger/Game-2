@@ -24,13 +24,14 @@ os.makedirs(ICON_DIR, exist_ok=True)
 RNG = np.random.default_rng(42)
 
 
-def tileable_noise(size: int, scales=(4, 8, 16, 32), weights=(0.45, 0.30, 0.15, 0.10)) -> np.ndarray:
+def tileable_noise(size: int, scales=(4, 8, 16, 32), weights=(0.45, 0.30, 0.15, 0.10), rng=None) -> np.ndarray:
     """Generates smooth seamless tileable multi-octave value noise in [0, 1]."""
+    generator = RNG if rng is None else rng
     out = np.zeros((size, size), dtype=np.float32)
     ys = np.arange(size, dtype=np.float32)
     xs = np.arange(size, dtype=np.float32)
     for freq, w in zip(scales, weights):
-        grid = RNG.random((freq, freq), dtype=np.float32)
+        grid = generator.random((freq, freq), dtype=np.float32)
         gy = ys * (freq / size)
         gx = xs * (freq / size)
         y0 = np.floor(gy).astype(int) % freq
@@ -145,16 +146,67 @@ def make_curb(filename: str, color_a, color_b):
 
 
 def make_ground(filename: str, col_a, col_b, col_c):
-    size = 512
-    n1 = tileable_noise(size, (4, 8, 16), (0.5, 0.35, 0.15))
-    n2 = tileable_noise(size, (8, 16, 32), (0.4, 0.35, 0.25))
+    size = 1024
+    seed = sum((index + 1) * ord(char) for index, char in enumerate(filename))
+    local_rng = np.random.default_rng(seed)
+    n1 = tileable_noise(size, (4, 8, 16, 32), (0.42, 0.29, 0.18, 0.11), local_rng)
+    n2 = tileable_noise(size, (8, 16, 32, 64), (0.34, 0.30, 0.22, 0.14), local_rng)
+    n_detail = tileable_noise(size, (64, 128, 256), (0.44, 0.34, 0.22), local_rng)
+    micro = local_rng.normal(0.0, 1.0, (size, size, 1)).astype(np.float32)
     a = np.array(col_a, dtype=np.float32)
     b = np.array(col_b, dtype=np.float32)
     c = np.array(col_c, dtype=np.float32)
     rgb = a * (1.0 - n1[:, :, None]) + b * n1[:, :, None]
-    blend_c = np.clip((n2 - 0.58) * 3.0, 0.0, 1.0)[:, :, None]
+    blend_c = np.clip((n2 - 0.59) * 2.5, 0.0, 1.0)[:, :, None]
     rgb = rgb * (1.0 - blend_c) + c * blend_c
+    # Fine soil, grass and stone variation breaks up the smooth, painted look
+    # while keeping the broad biome colors and the texture perfectly tileable.
+    fine = (n_detail[:, :, None] - 0.5) * 22.0 + micro * 3.0
+    rgb = np.clip(rgb + fine, 0.0, 255.0)
     save_rgb(rgb, os.path.join(TEX_DIR, filename))
+
+
+def _normal_from_height(height: np.ndarray, strength: float) -> np.ndarray:
+    dx = (np.roll(height, -1, axis=1) - np.roll(height, 1, axis=1)) * 0.5 * strength
+    dy = (np.roll(height, -1, axis=0) - np.roll(height, 1, axis=0)) * 0.5 * strength
+    nx = -dx
+    ny = -dy
+    nz = np.ones_like(height)
+    inv_len = 1.0 / np.sqrt(nx * nx + ny * ny + nz * nz)
+    normal = np.stack((nx * inv_len, ny * inv_len, nz * inv_len), axis=2)
+    return (normal * 0.5 + 0.5) * 255.0
+
+
+def make_surface_maps():
+    size = 512
+    local_rng = np.random.default_rng(84021)
+    asphalt_height = tileable_noise(size, (32, 64, 128, 256), (0.24, 0.30, 0.30, 0.16), local_rng)
+    asphalt_height += local_rng.normal(0.0, 0.035, (size, size)).astype(np.float32)
+    asphalt_height = np.clip(asphalt_height, 0.0, 1.0)
+    save_rgb(_normal_from_height(asphalt_height, 4.0), os.path.join(TEX_DIR, "asphalt_normal.png"))
+    asphalt_rough = np.clip(184.0 + (asphalt_height - 0.5) * 48.0, 120.0, 235.0)
+    # Repeated tire paths polish the asphalt slightly without making it mirror-like.
+    u = np.linspace(0.0, 1.0, size, dtype=np.float32)[None, :]
+    tire_wear = np.exp(-((u - 0.30) ** 2) / 0.006) + np.exp(-((u - 0.70) ** 2) / 0.006)
+    asphalt_rough -= tire_wear * 18.0
+    save_rgb(np.repeat(asphalt_rough[:, :, None], 3, axis=2), os.path.join(TEX_DIR, "asphalt_roughness.png"))
+
+    ground_height = tileable_noise(size, (16, 32, 64, 128, 256), (0.20, 0.24, 0.25, 0.19, 0.12), local_rng)
+    ground_height += local_rng.normal(0.0, 0.025, (size, size)).astype(np.float32)
+    ground_height = np.clip(ground_height, 0.0, 1.0)
+    save_rgb(_normal_from_height(ground_height, 4.5), os.path.join(TEX_DIR, "ground_normal.png"))
+    ground_rough = np.clip(220.0 + (ground_height - 0.5) * 54.0, 170.0, 255.0)
+    save_rgb(np.repeat(ground_rough[:, :, None], 3, axis=2), os.path.join(TEX_DIR, "ground_roughness.png"))
+
+    water_height = tileable_noise(size, (4, 8, 16, 32), (0.38, 0.30, 0.20, 0.12), local_rng)
+    save_rgb(_normal_from_height(water_height, 2.5), os.path.join(TEX_DIR, "water_normal.png"))
+
+    paint_height = tileable_noise(256, (32, 64, 128), (0.38, 0.36, 0.26), local_rng)
+    paint_height += local_rng.normal(0.0, 0.018, (256, 256)).astype(np.float32)
+    paint_height = np.clip(paint_height, 0.0, 1.0)
+    save_rgb(_normal_from_height(paint_height, 2.8), os.path.join(TEX_DIR, "car_paint_normal.png"))
+    paint_rough = np.clip(82.0 + (paint_height - 0.5) * 26.0, 58.0, 112.0)
+    save_rgb(np.repeat(paint_rough[:, :, None], 3, axis=2), os.path.join(TEX_DIR, "car_paint_roughness.png"))
 
 
 def make_chevron(filename: str, bg_col, fg_col):
@@ -433,6 +485,7 @@ def main():
     make_ground("ground_neon.png", (18, 20, 34), (26, 28, 48), (38, 32, 68))
     make_ground("ground_sakura.png", (72, 116, 86), (104, 132, 102), (242, 152, 198))
     make_ground("ground_volcano.png", (28, 24, 28), (44, 34, 34), (245, 94, 22))
+    make_surface_maps()
     make_chevron("chevron_sign.png", (24, 26, 36), (245, 52, 52))
     make_chevron("chevron_neon.png", (16, 14, 34), (0, 240, 255))
     make_boost_pad()

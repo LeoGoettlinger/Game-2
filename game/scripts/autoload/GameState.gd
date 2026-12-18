@@ -20,6 +20,7 @@ enum RaceMode {
 	ELIMINATION,
 	DRIFT_ATTACK,
 	MULTIPLAYER,
+	TUTORIAL,
 }
 
 enum Difficulty {
@@ -41,6 +42,8 @@ var weather_mode: String = "clear"
 var mirror_mode: bool = false
 var stock_cars_only: bool = false
 var mp_sub_mode: String = "race" # "race" or "elimination"
+var tutorial_active: bool = false
+var intro_played_this_session: bool = false
 
 # Grand Prix Championship tracking
 var champ_active: bool = false
@@ -64,7 +67,14 @@ func change_state(new_state: State) -> void:
 	EventBus.game_state_changed.emit(int(old), int(new_state))
 
 
+func start_tutorial(track_id: String, car_id: String) -> void:
+	start_single_race(track_id, car_id, 1, Difficulty.EASY, "clear", false)
+	tutorial_active = true
+	race_mode = RaceMode.TUTORIAL
+
+
 func start_single_race(track_id: String, car_id: String, laps: int, diff: Difficulty, weather: String = "clear", mirror: bool = false) -> void:
+	tutorial_active = false
 	race_mode = RaceMode.SINGLE_RACE
 	champ_active = false
 	selected_track_id = track_id
@@ -240,7 +250,12 @@ func start_multiplayer_race(config: Dictionary) -> void:
 
 
 func _goto_scene(path: String) -> void:
+	if race_mode != RaceMode.TUTORIAL:
+		tutorial_active = false
 	get_tree().paused = false
+	if path == "res://scenes/RaceScene.tscn":
+		SceneTransition.go_to(path)
+		return
 	var err := get_tree().change_scene_to_file(path)
 	if err != OK:
 		push_error("GameState: Failed to change scene to %s (err=%d)" % [path, err])

@@ -32,7 +32,7 @@ def validate_json_and_assets():
     # 1. Cars
     cars_dir = os.path.join(GAME, "data", "cars")
     car_files = sorted(f for f in os.listdir(cars_dir) if f.endswith(".json"))
-    check(len(car_files) == 5, f"Expected 5 car JSON files, found {len(car_files)}")
+    check(len(car_files) == 12, f"Expected 12 car JSON files, found {len(car_files)}")
     for cf in car_files:
         with open(os.path.join(cars_dir, cf), "r", encoding="utf-8") as f:
             c = json.load(f)
