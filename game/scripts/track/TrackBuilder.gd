@@ -133,6 +133,14 @@ func _build_environment() -> void:
 	env.ambient_light_color = Color(str(env_cfg.get("ambient_color", "#7788aa")))
 	env.ambient_light_energy = float(env_cfg.get("ambient_energy", 0.7))
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	# A restrained bloom lifts emissive signage and boost pads, while contrast keeps
+	# road markings readable in both bright daylight and neon/night circuits.
+	env.glow_enabled = true
+	env.glow_intensity = 0.52 if weather_mode == "clear" else 0.68
+	env.glow_bloom = 0.08
+	env.glow_hdr_threshold = 1.35
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.04
 	env.fog_enabled = true
 	env.fog_light_color = fog_col
 	env.fog_density = fog_den

@@ -52,6 +52,8 @@ func create_default_data() -> Dictionary:
 			"titan_v8": 0,
 			"aero_vector": 0,
 			"apex_prototype": 0,
+			"tempest_rally": 0,
+			"borealis_electric": 0,
 		},
 		"car_upgrades": {},
 		"unlocked_achievements": [],

@@ -63,8 +63,8 @@ Grab the ready-to-play desktop build for your OS from the **[Latest GitHub Relea
   - **Elimination / Knockout** — Last-place racer is knocked out every 18 seconds until only 1 Legend remains.
   - **Drift Attack** — 90-second sideways combo challenge with `×1`–`×5` multipliers, per-track high scores & Gold / Silver / Bronze medals.
   - **Time Trial** — Solo hotlapping with medals and translucent **Ghost Car** replay.
-- **5 Handcrafted 3D Vehicles + 4×3 Garage Tuning**:
-  - `SOLARIS GT` • `KAZE DRIFTER` • `TITAN V8` • `AERO VECTOR` • `APEX PROTOTYPE`
+- **7 Handcrafted 3D Vehicles + 4×3 Garage Tuning**:
+  - `SOLARIS GT` • `KAZE DRIFTER` • `TITAN V8` • `AERO VECTOR` • `APEX PROTOTYPE` • `TEMPEST RALLY` • `BOREALIS E`
   - Upgrade **Engine, Turbo, Handling, and Drift Kit** (Lv 0 → 3) in the **3D Showroom Garage** with live stat updates, 5 paint liveries per car, and an interactive **Rev Engine** flame test.
 - **Dynamic Weather System**: Race any circuit in **Clear**, **Rain** (wet glossy asphalt, rain streaks, tire mist spray & slicker wet grip), **Snow** (frosty road & snowfall), or **Fog**.
 - **Arcade-Sim 60Hz Physics & Pro-Motorsport HUD**:

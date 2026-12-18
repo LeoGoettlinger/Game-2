@@ -852,7 +852,7 @@ func _refresh_lobby_ui() -> void:
 			kb.pressed.connect(func(): NetworkManager.kick_player(pid))
 			row.add_child(kb)
 
-	# 2. Local Car & Livery Picker (all 5 cars available in Multiplayer!)
+	# 2. Local Car & Livery Picker (all 7 cars available in Multiplayer!)
 	for ch in _car_grid.get_children():
 		ch.queue_free()
 	for car_d in DataManager.get_all_cars():

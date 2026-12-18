@@ -1,0 +1,44 @@
+{
+  "id": "tempest_rally",
+  "name": "TEMPEST RALLY",
+  "class_key": "class_rally",
+  "desc_key": "car_desc_tempest",
+  "model": "res://assets/models/car_tempest_rally.glb",
+  "price": 2600,
+  "unlocked_by_default": false,
+  "stats": {
+    "speed": 73,
+    "acceleration": 88,
+    "handling": 90,
+    "drift": 82,
+    "nitro": 74
+  },
+  "physics": {
+    "top_speed": 65.0,
+    "acceleration": 37.0,
+    "brake_force": 59.0,
+    "steer_rate": 2.62,
+    "grip_normal": 12.8,
+    "grip_drift": 3.25,
+    "drift_steer_boost": 1.34,
+    "nitro_accel": 20.5,
+    "nitro_top_bonus": 13.0,
+    "nitro_capacity": 92.0,
+    "nitro_burn_rate": 26.0,
+    "mass": 0.91,
+    "engine_pitch_base": 1.08
+  },
+  "wheel_positions": [
+    [-0.92, 0.34, -1.28],
+    [0.92, 0.34, -1.28],
+    [-0.94, 0.34, 1.26],
+    [0.94, 0.34, 1.26]
+  ],
+  "liveries": [
+    { "name": "Rally Ember", "primary": "#eb4818", "accent": "#ffe54a" },
+    { "name": "Arctic Support", "primary": "#e8f3fa", "accent": "#197cb3" },
+    { "name": "Forest Stage", "primary": "#155e48", "accent": "#f4d34e" },
+    { "name": "Night Sprint", "primary": "#252b38", "accent": "#ff6b35" },
+    { "name": "Duststorm", "primary": "#c2a17b", "accent": "#20232a" }
+  ]
+}

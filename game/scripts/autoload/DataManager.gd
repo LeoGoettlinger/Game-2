@@ -7,6 +7,8 @@ const CAR_IDS: Array[String] = [
 	"titan_v8",
 	"aero_vector",
 	"apex_prototype",
+	"tempest_rally",
+	"borealis_electric",
 ]
 
 const TRACK_IDS: Array[String] = [
