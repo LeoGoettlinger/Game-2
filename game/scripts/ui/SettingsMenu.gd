@@ -15,7 +15,13 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_build_ui()
+	visibility_changed.connect(_on_visibility_changed)
 	EventBus.language_changed.connect(_on_language_changed)
+
+
+func _on_visibility_changed() -> void:
+	if visible and _panel != null:
+		UITheme.animate_menu_in(_panel)
 
 
 func _on_language_changed(_lang: String) -> void:

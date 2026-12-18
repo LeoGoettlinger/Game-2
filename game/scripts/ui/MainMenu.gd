@@ -74,12 +74,15 @@ func _build_ui() -> void:
 	scrim.color = Color(0.03, 0.04, 0.09, 0.48)
 	add_child(scrim)
 
+	var viewport_size := get_viewport_rect().size
+
 	# Top-Right Career Credits & Trophies Pill
 	var top_bar := PanelContainer.new()
 	top_bar.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.05, 0.07, 0.13, 0.88), UITheme.COL_GOLD, 10, 2, 18, 10))
 	top_bar.set_anchors_preset(PRESET_TOP_RIGHT)
-	top_bar.offset_left = -360
-	top_bar.offset_right = -24
+	var top_bar_width := minf(336.0, maxf(220.0, viewport_size.x * 0.40))
+	top_bar.offset_left = -top_bar_width - 24.0
+	top_bar.offset_right = -24.0
 	top_bar.offset_top = 20
 	top_bar.offset_bottom = 68
 	add_child(top_bar)
@@ -94,7 +97,6 @@ func _build_ui() -> void:
 	_home_panel = PanelContainer.new()
 	_home_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.05, 0.07, 0.13, 0.86), UITheme.COL_ACCENT, 16, 2, 28, 18))
 	_home_panel.set_anchors_preset(PRESET_CENTER_LEFT)
-	var viewport_size := get_viewport_rect().size
 	var home_width := minf(430.0, maxf(240.0, viewport_size.x * 0.42))
 	var home_height := minf(664.0, maxf(280.0, viewport_size.y - 36.0))
 	_home_panel.offset_left = 22.0
@@ -102,6 +104,7 @@ func _build_ui() -> void:
 	_home_panel.offset_top = -home_height * 0.5
 	_home_panel.offset_bottom = home_height * 0.5
 	add_child(_home_panel)
+	UITheme.animate_menu_in(_home_panel, 0.32)
 
 	var home_scroll := ScrollContainer.new()
 	home_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -244,6 +247,7 @@ func _open_setup(mode: int) -> void:
 	_setup_panel.visible = true
 	GameState.change_state(GameState.State.RACE_SETUP)
 	_rebuild_setup_panel()
+	UITheme.animate_menu_in(_setup_panel, 0.24)
 
 
 func _close_setup() -> void:
@@ -251,6 +255,7 @@ func _close_setup() -> void:
 	if _achievements_panel != null:
 		_achievements_panel.visible = false
 	_home_panel.visible = true
+	UITheme.animate_menu_in(_home_panel, 0.20)
 	GameState.change_state(GameState.State.MAIN_MENU)
 
 
@@ -259,6 +264,7 @@ func _open_achievements() -> void:
 	_setup_panel.visible = false
 	_achievements_panel.visible = true
 	_rebuild_achievements_panel()
+	UITheme.animate_menu_in(_achievements_panel, 0.24)
 
 
 func _rebuild_achievements_panel() -> void:

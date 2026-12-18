@@ -44,6 +44,16 @@ func _run_data_tests() -> void:
 	print("-- Testing DataManager & Assets --")
 	var cars := DataManager.get_all_cars()
 	_assert(cars.size() == 12, "Expected 12 cars, got %d" % cars.size())
+	for texture_path in [
+		"res://assets/textures/asphalt_normal.png",
+		"res://assets/textures/asphalt_roughness.png",
+		"res://assets/textures/ground_normal.png",
+		"res://assets/textures/ground_roughness.png",
+		"res://assets/textures/water_normal.png",
+		"res://assets/textures/car_paint_normal.png",
+		"res://assets/textures/car_paint_roughness.png",
+	]:
+		_assert(ResourceLoader.exists(texture_path), "Missing PBR texture: %s" % texture_path)
 	var seen_models: Dictionary = {}
 	var seen_physics: Dictionary = {}
 	for c in cars:

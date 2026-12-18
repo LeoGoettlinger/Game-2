@@ -41,6 +41,7 @@ func _build_shell() -> void:
 func show_results(results: Dictionary) -> void:
 	_last_results = results
 	visible = true
+	UITheme.animate_menu_in(self, 0.28)
 	for c in _content_vbox.get_children():
 		c.queue_free()
 

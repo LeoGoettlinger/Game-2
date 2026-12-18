@@ -338,7 +338,7 @@ def build_car(
 ):
     paint = MeshPart("PaintBody", mat(primary_color, metallic=0.65, roughness=0.22))
     accent = MeshPart("PaintAccent", mat(accent_color, metallic=0.35, roughness=0.25))
-    glass = MeshPart("Glass", mat((0.08, 0.12, 0.18), metallic=0.85, roughness=0.08))
+    glass = MeshPart("Glass", mat((0.035, 0.055, 0.085), metallic=0.02, roughness=0.12))
     carbon = MeshPart("DarkTrim", mat((0.10, 0.11, 0.13), metallic=0.25, roughness=0.55))
     chrome = MeshPart("Chrome", mat((0.86, 0.88, 0.92), metallic=0.95, roughness=0.12))
     headlight = MeshPart("Headlight", mat((1.0, 0.96, 0.84), metallic=0.1, roughness=0.1, emissive=(1.0, 0.92, 0.72)))
@@ -396,8 +396,26 @@ def build_car(
     for fx in (-0.45, -0.15, 0.15, 0.45):
         carbon.add_box((fx, 0.24, z_max + 0.03), (0.04, 0.15, 0.22))
 
-    # Front Intake Grille
+    # Front Intake Grille with separate machined slats for realistic depth
     carbon.add_box((0.0, 0.34, z_min - 0.01), (max_w * 1.08, 0.18, 0.08))
+    for grille_y in (0.31, 0.36, 0.41):
+        chrome.add_box((0.0, grille_y, z_min - 0.058), (max_w * 0.72, 0.018, 0.014))
+
+    # Fine body shut-lines, flush door handles and window pillars add scale cues
+    # that keep the sculpted silhouettes from reading as single-piece toys.
+    side_width = max(s[2] for s in body_sections)
+    for side in (-1.0, 1.0):
+        carbon.add_box((side * (side_width + 0.004), 0.46, 0.12), (0.012, 0.012, 1.02))
+        carbon.add_box((side * (side_width + 0.004), 0.46, -0.42), (0.012, 0.34, 0.014))
+        carbon.add_box((side * (side_width + 0.004), 0.46, 0.66), (0.012, 0.34, 0.014))
+        chrome.add_box((side * (side_width + 0.018), 0.66, 0.20), (0.022, 0.035, 0.14))
+        # B-pillar and A-pillar trim frame the dark tinted glass.
+        carbon.add_box((side * 0.70, 0.93, 0.28), (0.042, 0.32, 0.065), rot_x=-0.08)
+        carbon.add_box((side * 0.66, 0.84, -0.52), (0.045, 0.25, 0.075), rot_x=0.22)
+
+    # Twin windshield wipers sit at the base of the steeply raked front glass.
+    for wiper_x in (-0.20, 0.20):
+        carbon.add_box((wiper_x, 0.865, -0.61), (0.018, 0.018, 0.44), rot_y=0.16 if wiper_x > 0 else -0.16)
 
     # 5. Headlights & Taillights (flush into front nose & rear fascia)
     y_hl = (body_sections[0][5] + body_sections[0][6]) * 0.52
@@ -744,12 +762,22 @@ def build_all_cars():
 
 def build_wheel():
     """3D racing wheel centered at origin, rotating around X axis, radius = 0.34, width = 0.28."""
-    tire = MeshPart("Tire", mat((0.10, 0.10, 0.12), metallic=0.05, roughness=0.85))
+    tire = MeshPart("Tire", mat((0.075, 0.078, 0.085), metallic=0.0, roughness=0.92))
+    tread = MeshPart("TreadBlocks", mat((0.055, 0.058, 0.064), metallic=0.0, roughness=0.96))
+    sidewall = MeshPart("SidewallGrooves", mat((0.045, 0.047, 0.052), metallic=0.0, roughness=0.94))
     rim = MeshPart("Rim", mat((0.82, 0.85, 0.90), metallic=0.90, roughness=0.18))
     caliper = MeshPart("Caliper", mat((0.92, 0.12, 0.14), metallic=0.35, roughness=0.30))
 
     # Main rubber tire cylinder (slightly beveled edges)
-    tire.add_cylinder((-0.14, 0, 0), (+0.14, 0, 0), 0.34, 0.34, segs=18, cap0=True, cap1=True)
+    tire.add_cylinder((-0.14, 0, 0), (+0.14, 0, 0), 0.34, 0.34, segs=24, cap0=True, cap1=True)
+    # Fine transverse tread blocks and subtle sidewall channels improve wheel read at race speed.
+    for i in range(40):
+        ang = 2.0 * math.pi * i / 40.0
+        cy = math.cos(ang) * 0.343
+        cz = math.sin(ang) * 0.343
+        tread.add_box((0.0, cy, cz), (0.22, 0.025, 0.012), rot_x=ang)
+    sidewall.add_cylinder((-0.146, 0, 0), (-0.142, 0, 0), 0.292, 0.292, segs=28, cap0=False, cap1=False)
+    sidewall.add_cylinder((0.142, 0, 0), (0.146, 0, 0), 0.292, 0.292, segs=28, cap0=False, cap1=False)
     # Recessed alloy rim barrel on both sides
     rim.add_cylinder((-0.145, 0, 0), (+0.145, 0, 0), 0.22, 0.22, segs=16, cap0=True, cap1=True)
     # Center hub cap
@@ -763,7 +791,7 @@ def build_wheel():
     # Red brake caliper accent
     caliper.add_box((0.0, 0.11, -0.10), (0.16, 0.10, 0.12))
 
-    export_glb([tire, rim, caliper], os.path.join(MODEL_DIR, "wheel_sport.glb"))
+    export_glb([tire, tread, sidewall, rim, caliper], os.path.join(MODEL_DIR, "wheel_sport.glb"))
 
 
 def build_props():

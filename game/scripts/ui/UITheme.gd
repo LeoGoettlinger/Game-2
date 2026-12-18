@@ -43,6 +43,11 @@ static func make_panel_style(
 	sb.content_margin_right = pad_x
 	sb.content_margin_top = pad_y
 	sb.content_margin_bottom = pad_y
+	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.36)
+	sb.shadow_size = 10
+	sb.shadow_offset = Vector2(0.0, 4.0)
+	sb.anti_aliasing = true
+	sb.anti_aliasing_size = 1.25
 	return sb
 
 
@@ -77,6 +82,17 @@ static func style_button(btn: Button, primary: bool = false, accent_col: Color =
 		sb.content_margin_right = 18
 		sb.content_margin_top = 10
 		sb.content_margin_bottom = 10
+		sb.anti_aliasing = true
+		sb.anti_aliasing_size = 1.0
+
+	normal.shadow_color = Color(0.0, 0.0, 0.0, 0.28)
+	normal.shadow_size = 4
+	normal.shadow_offset = Vector2(0.0, 2.0)
+	hover.shadow_color = Color(accent_col.r, accent_col.g, accent_col.b, 0.22)
+	hover.shadow_size = 8
+	hover.shadow_offset = Vector2(0.0, 3.0)
+	pressed.shadow_size = 1
+	disabled.shadow_size = 0
 
 	btn.add_theme_stylebox_override("normal", normal)
 	btn.add_theme_stylebox_override("hover", hover)
@@ -111,6 +127,16 @@ static func _animate_button(btn: Button, hovered: bool) -> void:
 	var tween := btn.create_tween()
 	tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.tween_property(btn, "modulate", target, 0.12)
+
+
+static func animate_menu_in(control: Control, duration: float = 0.24) -> void:
+	if control == null or not is_instance_valid(control):
+		return
+	var target_alpha := control.modulate.a
+	control.modulate.a = 0.0
+	var tween := control.create_tween()
+	tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(control, "modulate:a", target_alpha, duration)
 
 
 static func fit_panel_to_viewport(panel: Control, target: Vector2, margin: float = 28.0) -> void:

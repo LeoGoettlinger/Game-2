@@ -55,14 +55,25 @@ func _build_3d_showroom() -> void:
 	env.glow_hdr_threshold = 1.05
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.08
-	env.adjustment_saturation = 1.12
+	env.adjustment_saturation = 1.08
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	world_env.environment = env
 	add_child(world_env)
+
+	var showroom_probe := ReflectionProbe3D.new()
+	showroom_probe.name = "ShowroomReflectionProbe"
+	showroom_probe.size = Vector3(20.0, 10.0, 18.0)
+	showroom_probe.update_mode = ReflectionProbe3D.UPDATE_ALWAYS
+	showroom_probe.intensity = 0.72
+	showroom_probe.position = Vector3(0.0, 3.5, 0.0)
+	add_child(showroom_probe)
 
 	# Key + Rim Lights
 	var key_light := DirectionalLight3D.new()
 	key_light.light_color = Color(1.0, 0.96, 0.90)
 	key_light.light_energy = 1.65
+	key_light.shadow_enabled = true
+	key_light.directional_shadow_max_distance = 45.0
 	key_light.rotation_degrees = Vector3(-42.0, 38.0, 0.0)
 	add_child(key_light)
 
@@ -85,8 +96,15 @@ func _build_3d_showroom() -> void:
 	floor_mesh.size = Vector2(40.0, 40.0)
 	var floor_mat := StandardMaterial3D.new()
 	floor_mat.albedo_color = Color(0.06, 0.08, 0.13)
-	floor_mat.metallic = 0.35
-	floor_mat.roughness = 0.25
+	floor_mat.metallic = 0.38
+	floor_mat.roughness = 0.32
+	floor_mat.normal_enabled = true
+	floor_mat.normal_texture = load("res://assets/textures/ground_normal.png") as Texture2D
+	floor_mat.normal_scale = 0.08
+	floor_mat.roughness_texture = load("res://assets/textures/ground_roughness.png") as Texture2D
+	floor_mat.uv1_scale = Vector3(14.0, 14.0, 1.0)
+	floor_mat.clearcoat_enabled = true
+	floor_mat.clearcoat = 0.28
 	floor_mesh.material = floor_mat
 	var floor_mi := MeshInstance3D.new()
 	floor_mi.mesh = floor_mesh
@@ -281,6 +299,7 @@ func _build_ui_overlay() -> void:
 	panel.offset_bottom = panel_height * 0.5
 	panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_BG_PANEL, UITheme.COL_CYAN, 14, 2, 20, 16))
 	root.add_child(panel)
+	UITheme.animate_menu_in(panel, 0.30)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL

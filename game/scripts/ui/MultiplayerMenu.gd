@@ -190,6 +190,8 @@ func _switch_view(v: View) -> void:
 			_build_join_wait_pin_view()
 		View.LOBBY:
 			_build_lobby_view()
+	if not _content_slot.get_children().is_empty():
+		UITheme.animate_menu_in(_content_slot.get_child(0) as Control, 0.20)
 
 
 # ==============================================================================
@@ -202,7 +204,10 @@ func _build_hub_view() -> void:
 
 	var stack := VBoxContainer.new()
 	stack.add_theme_constant_override("separation", 22)
-	stack.custom_minimum_size = Vector2(880, 0)
+	stack.custom_minimum_size = Vector2(
+		minf(880.0, maxf(320.0, _content_slot.get_viewport_rect().size.x - 72.0)),
+		0.0
+	)
 	center.add_child(stack)
 
 	# Driver Name bar
