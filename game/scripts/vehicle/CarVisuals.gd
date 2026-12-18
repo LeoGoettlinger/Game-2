@@ -406,8 +406,11 @@ func _apply_livery(node: Node, primary: Color, accent: Color) -> void:
 		if nm.begins_with("PaintBody"):
 			var pm := StandardMaterial3D.new()
 			pm.albedo_color = primary
-			pm.metallic = 0.62
-			pm.roughness = 0.22
+			pm.metallic = 0.70
+			pm.roughness = 0.18
+			pm.clearcoat_enabled = true
+			pm.clearcoat = 0.42
+			pm.clearcoat_roughness = 0.16
 			mi.material_override = pm
 		elif nm.begins_with("PaintAccent"):
 			var am := StandardMaterial3D.new()

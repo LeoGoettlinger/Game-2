@@ -8,6 +8,8 @@ func _ready() -> void:
 		out_dir = ProjectSettings.globalize_path("user://screenshots")
 	DirAccess.make_dir_recursive_absolute(out_dir)
 
+	# Keep the captured image focused on the menu, not its launch-intro overlay.
+	GameState.intro_played_this_session = true
 	await _capture_scene("res://scenes/MainMenu.tscn", out_dir.path_join("01_main_menu.png"), 6)
 	await _capture_scene("res://scenes/GarageScene.tscn", out_dir.path_join("02_garage.png"), 8)
 	await _capture_scene("res://scenes/MultiplayerScene.tscn", out_dir.path_join("05_multiplayer.png"), 6)

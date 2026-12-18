@@ -1,0 +1,70 @@
+{
+  "id": "falcon_r",
+  "name": "FALCON R",
+  "class_key": "class_rally",
+  "desc_key": "car_desc_falcon",
+  "model": "res://assets/models/car_falcon_r.glb",
+  "price": 1250,
+  "unlocked_by_default": false,
+  "stats": {
+    "speed": 76,
+    "acceleration": 85,
+    "handling": 88,
+    "drift": 90,
+    "nitro": 82
+  },
+  "physics": {
+    "top_speed": 67.0,
+    "acceleration": 34.0,
+    "brake_force": 58.0,
+    "steer_rate": 2.55,
+    "grip_normal": 12.4,
+    "grip_drift": 3.8,
+    "drift_steer_boost": 1.42,
+    "nitro_accel": 24.0,
+    "nitro_top_bonus": 13.0,
+    "nitro_capacity": 105.0,
+    "nitro_burn_rate": 25.0,
+    "mass": 1.08,
+    "engine_pitch_base": 1.08
+  },
+  "wheel_positions": [
+    [
+      -0.92,
+      0.34,
+      -1.28
+    ],
+    [
+      0.92,
+      0.34,
+      -1.28
+    ],
+    [
+      -0.94,
+      0.34,
+      1.26
+    ],
+    [
+      0.94,
+      0.34,
+      1.26
+    ]
+  ],
+  "liveries": [
+    {
+      "name": "Rally Ember",
+      "primary": "#e66b14",
+      "accent": "#f5f7fa"
+    },
+    {
+      "name": "Night Circuit",
+      "primary": "#171c2b",
+      "accent": "#28d8ff"
+    },
+    {
+      "name": "Frost Rally",
+      "primary": "#dce6ed",
+      "accent": "#e85b1b"
+    }
+  ]
+}

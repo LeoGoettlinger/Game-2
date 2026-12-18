@@ -256,5 +256,17 @@
   "mp_emote_3": "Achtung!",
   "mp_emote_4": "Revanche!",
   "setup_mirror_off": "STRECKE: NORMAL",
-  "setup_mirror_on": "STRECKE: SPIEGEL ⇄"
+  "setup_mirror_on": "STRECKE: SPIEGEL ⇄",
+  "menu_tutorial": "FAHRSCHULE",
+  "intro_subtitle": "DEIN WEG ZUR LEGENDE BEGINNT JETZT",
+  "intro_skip": "INTRO ÜBERSPRINGEN  ›",
+  "transition_preparing": "MACH DICH RENNBEREIT",
+  "transition_tip": "TIPP: Nimm in engen Kurven Gas weg und zünde Nitro auf den Geraden.",
+  "tutorial_step_1": "FAHRSCHULE  •  W / PFEIL HOCH halten zum Beschleunigen, A / D zum Lenken.",
+  "tutorial_step_2": "KURVENFAHRT  •  Vor der Kurve bremsen und dann sanft zum Scheitelpunkt lenken.",
+  "tutorial_step_3": "KONTROLLIERTER DRIFT  •  LEERTASTE und eine Lenkrichtung halten, um zu driften.",
+  "tutorial_step_4": "NITROBOOST  •  SHIFT auf einer Geraden halten, um den Boost zu zünden.",
+  "tutorial_step_5": "DU BIST BEREIT  •  Beende die Runde und teste deine neuen Fähigkeiten!",
+  "car_desc_aurora": "Ein elegantes GT-Coupé, abgestimmt auf präzise und souveräne Kurvenfahrten.",
+  "car_desc_falcon": "Ein höhergelegtes Rallye-Coupé mit breiter Spur und sicherem Grip auf jedem Untergrund."
 }

@@ -256,5 +256,17 @@
   "mp_emote_3": "Watch Out!",
   "mp_emote_4": "Rematch!",
   "setup_mirror_off": "LAYOUT: NORMAL",
-  "setup_mirror_on": "LAYOUT: MIRROR ⇄"
+  "setup_mirror_on": "LAYOUT: MIRROR ⇄",
+  "menu_tutorial": "DRIVING SCHOOL",
+  "intro_subtitle": "THE ROAD TO LEGEND STARTS NOW",
+  "intro_skip": "SKIP INTRO  ›",
+  "transition_preparing": "GET READY TO RACE",
+  "transition_tip": "TIP: Feather the throttle through tight corners, then unleash nitro on the straights.",
+  "tutorial_step_1": "DRIVING SCHOOL  •  Hold W / UP to accelerate and A / D to steer.",
+  "tutorial_step_2": "CORNERING  •  Brake before the bend, then steer smoothly toward the apex.",
+  "tutorial_step_3": "CONTROLLED DRIFT  •  Hold SPACE with a steering direction to slide through the turn.",
+  "tutorial_step_4": "NITRO BOOST  •  Hold SHIFT on a straight to unleash your stored boost.",
+  "tutorial_step_5": "YOU ARE READY  •  Finish the lap and put your new skills to the test!",
+  "car_desc_aurora": "A sculpted grand touring coupe tuned for precise, confident cornering.",
+  "car_desc_falcon": "A raised, wide-track rally coupe built to stay composed on every surface."
 }

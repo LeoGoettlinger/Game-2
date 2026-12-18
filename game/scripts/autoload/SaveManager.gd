@@ -54,6 +54,8 @@ func create_default_data() -> Dictionary:
 			"apex_prototype": 0,
 			"tempest_rally": 0,
 			"borealis_electric": 0,
+			"aurora_gt": 0,
+			"falcon_r": 0,
 		},
 		"car_upgrades": {},
 		"unlocked_achievements": [],

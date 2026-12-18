@@ -306,17 +306,24 @@ func _build_road_mesh() -> void:
 	if tex != null:
 		road_mat.albedo_texture = tex
 	var is_night := bool(track_data.get("environment", {}).get("is_night", false))
+	road_mat.clearcoat_enabled = true
 	if weather_mode == "rain":
-		road_mat.roughness = 0.14
+		road_mat.roughness = 0.12
 		road_mat.metallic = 0.28
+		road_mat.clearcoat = 0.72
+		road_mat.clearcoat_roughness = 0.08
 		road_mat.albedo_color = Color(0.84, 0.88, 0.95)
 	elif weather_mode == "snow":
 		road_mat.roughness = 0.34
 		road_mat.metallic = 0.08
+		road_mat.clearcoat = 0.12
+		road_mat.clearcoat_roughness = 0.40
 		road_mat.albedo_color = Color(0.90, 0.94, 1.0)
 	else:
-		road_mat.roughness = 0.28 if is_night else 0.72
+		road_mat.roughness = 0.24 if is_night else 0.66
 		road_mat.metallic = 0.22 if is_night else 0.04
+		road_mat.clearcoat = 0.28 if is_night else 0.10
+		road_mat.clearcoat_roughness = 0.18 if is_night else 0.34
 	st.set_material(road_mat)
 
 	var mi := MeshInstance3D.new()

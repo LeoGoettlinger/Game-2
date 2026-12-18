@@ -35,9 +35,84 @@ func _ready() -> void:
 	_chosen_mirror = GameState.mirror_mode
 
 	_build_ui()
+	if not GameState.intro_played_this_session:
+		GameState.intro_played_this_session = true
+		_show_game_intro()
 	AudioManager.play_music("res://assets/audio/music/music_menu.wav")
 	EventBus.language_changed.connect(_on_language_changed)
 	EventBus.save_data_changed.connect(_refresh_career_bar)
+
+
+func _show_game_intro() -> void:
+	var intro := Control.new()
+	intro.name = "GameIntro"
+	intro.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	intro.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(intro)
+	intro.z_index = 50
+
+	var backdrop := ColorRect.new()
+	backdrop.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	backdrop.color = Color(0.012, 0.025, 0.065, 1.0)
+	intro.add_child(backdrop)
+
+	var glow := ColorRect.new()
+	glow.set_anchors_preset(PRESET_CENTER)
+	glow.offset_left = -360
+	glow.offset_right = 360
+	glow.offset_top = -2
+	glow.offset_bottom = 2
+	glow.color = Color(0.08, 0.8, 1.0, 0.9)
+	intro.add_child(glow)
+
+	var title := Label.new()
+	title.text = "RACING LEGENDS"
+	title.set_anchors_preset(PRESET_CENTER)
+	title.offset_left = -470
+	title.offset_right = 470
+	title.offset_top = -88
+	title.offset_bottom = -28
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 54)
+	title.add_theme_color_override("font_color", Color.WHITE)
+	intro.add_child(title)
+
+	var subtitle := Label.new()
+	subtitle.text = Localization.t("intro_subtitle")
+	subtitle.set_anchors_preset(PRESET_CENTER)
+	subtitle.offset_left = -390
+	subtitle.offset_right = 390
+	subtitle.offset_top = 8
+	subtitle.offset_bottom = 46
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_font_size_override("font_size", 19)
+	subtitle.add_theme_color_override("font_color", UITheme.COL_CYAN)
+	intro.add_child(subtitle)
+
+	var skip := Button.new()
+	skip.text = Localization.t("intro_skip")
+	skip.set_anchors_preset(PRESET_BOTTOM_RIGHT)
+	skip.offset_left = -170
+	skip.offset_right = -30
+	skip.offset_top = -64
+	skip.offset_bottom = -22
+	UITheme.style_button(skip, false, UITheme.COL_CYAN)
+	intro.add_child(skip)
+	skip.pressed.connect(func(): intro.visible = false)
+
+	intro.modulate.a = 0.0
+	title.position.y += 32.0
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(intro, "modulate:a", 1.0, 0.65)
+	tween.tween_property(title, "position:y", title.position.y - 32.0, 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(glow, "scale:x", 1.0, 0.9).from(0.08).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.chain().tween_interval(1.25)
+	tween.tween_property(intro, "modulate:a", 0.0, 0.55)
+	tween.tween_callback(func():
+		if is_instance_valid(intro):
+			intro.queue_free()
+	)
 
 
 func _on_language_changed(_lang: String) -> void:
@@ -117,6 +192,7 @@ func _build_ui() -> void:
 		["champ", "menu_championship", true, UITheme.COL_ACCENT],
 		["multi", "menu_multiplayer", true, UITheme.COL_CYAN],
 		["single", "menu_single_race", false, UITheme.COL_CYAN],
+		["tutorial", "menu_tutorial", false, UITheme.COL_GOLD],
 		["elim", "menu_elimination", false, Color("#f43f5e")],
 		["drift", "menu_drift_attack", false, Color("#a855f7")],
 		["trial", "menu_time_trial", false, UITheme.COL_CYAN],
@@ -136,6 +212,7 @@ func _build_ui() -> void:
 	(_home_buttons["champ"][0] as Button).pressed.connect(func(): _open_setup(GameState.RaceMode.CHAMPIONSHIP))
 	(_home_buttons["multi"][0] as Button).pressed.connect(func(): GameState.goto_multiplayer())
 	(_home_buttons["single"][0] as Button).pressed.connect(func(): _open_setup(GameState.RaceMode.SINGLE_RACE))
+	(_home_buttons["tutorial"][0] as Button).pressed.connect(_launch_tutorial)
 	(_home_buttons["elim"][0] as Button).pressed.connect(func(): _open_setup(GameState.RaceMode.ELIMINATION))
 	(_home_buttons["drift"][0] as Button).pressed.connect(func(): _open_setup(GameState.RaceMode.DRIFT_ATTACK))
 	(_home_buttons["trial"][0] as Button).pressed.connect(func(): _open_setup(GameState.RaceMode.TIME_TRIAL))
@@ -531,6 +608,10 @@ func _rebuild_setup_panel() -> void:
 	UITheme.style_button(start_btn, true, UITheme.COL_ACCENT)
 	start_btn.pressed.connect(_launch_race)
 	cta_row.add_child(start_btn)
+
+
+func _launch_tutorial() -> void:
+	GameState.start_tutorial(_chosen_track, _chosen_car)
 
 
 func _launch_race() -> void:

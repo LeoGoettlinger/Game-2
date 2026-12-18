@@ -1,0 +1,70 @@
+{
+  "id": "aurora_gt",
+  "name": "AURORA GT",
+  "class_key": "class_supercar",
+  "desc_key": "car_desc_aurora",
+  "model": "res://assets/models/car_aurora_gt.glb",
+  "price": 950,
+  "unlocked_by_default": false,
+  "stats": {
+    "speed": 80,
+    "acceleration": 80,
+    "handling": 86,
+    "drift": 82,
+    "nitro": 79
+  },
+  "physics": {
+    "top_speed": 70.0,
+    "acceleration": 32.0,
+    "brake_force": 53.0,
+    "steer_rate": 2.42,
+    "grip_normal": 12.0,
+    "grip_drift": 3.65,
+    "drift_steer_boost": 1.38,
+    "nitro_accel": 23.0,
+    "nitro_top_bonus": 15.0,
+    "nitro_capacity": 100.0,
+    "nitro_burn_rate": 26.0,
+    "mass": 0.98,
+    "engine_pitch_base": 1.02
+  },
+  "wheel_positions": [
+    [
+      -0.96,
+      0.34,
+      -1.34
+    ],
+    [
+      0.96,
+      0.34,
+      -1.34
+    ],
+    [
+      -0.98,
+      0.34,
+      1.32
+    ],
+    [
+      0.98,
+      0.34,
+      1.32
+    ]
+  ],
+  "liveries": [
+    {
+      "name": "Aurora Prism",
+      "primary": "#7b33e6",
+      "accent": "#18e4dc"
+    },
+    {
+      "name": "Night Circuit",
+      "primary": "#171c2b",
+      "accent": "#28d8ff"
+    },
+    {
+      "name": "Nebula White",
+      "primary": "#e8edf5",
+      "accent": "#6330c8"
+    }
+  ]
+}
