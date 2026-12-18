@@ -87,11 +87,51 @@ static func style_button(btn: Button, primary: bool = false, accent_col: Color =
 	btn.add_theme_color_override("font_hover_color", Color.WHITE)
 	btn.add_theme_color_override("font_pressed_color", Color.WHITE)
 	btn.add_theme_color_override("font_disabled_color", Color(0.45, 0.48, 0.55))
+	btn.focus_mode = Control.FOCUS_ALL
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 	if not btn.mouse_entered.is_connected(_on_btn_hover):
 		btn.mouse_entered.connect(_on_btn_hover)
+	if not btn.focus_entered.is_connected(_on_btn_hover):
+		btn.focus_entered.connect(_on_btn_hover)
 	if not btn.pressed.is_connected(_on_btn_click):
 		btn.pressed.connect(_on_btn_click)
+	if not btn.has_meta("ui_hover_fx"):
+		btn.set_meta("ui_hover_fx", true)
+		btn.mouse_entered.connect(func(): _animate_button(btn, true))
+		btn.mouse_exited.connect(func(): _animate_button(btn, false))
+		btn.focus_entered.connect(func(): _animate_button(btn, true))
+		btn.focus_exited.connect(func(): _animate_button(btn, false))
+
+
+static func _animate_button(btn: Button, hovered: bool) -> void:
+	if not is_instance_valid(btn):
+		return
+	var target := Color(1.08, 1.08, 1.08, 1.0) if hovered and not btn.disabled else Color.WHITE
+	var tween := btn.create_tween()
+	tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(btn, "modulate", target, 0.12)
+
+
+static func fit_panel_to_viewport(panel: Control, target: Vector2, margin: float = 28.0) -> void:
+	var viewport := panel.get_viewport()
+	if viewport == null:
+		return
+	var fit := func() -> void:
+		if not is_instance_valid(panel):
+			return
+		var available := panel.get_viewport_rect().size - Vector2(margin, margin)
+		panel.custom_minimum_size = Vector2(
+			minf(target.x, maxf(220.0, available.x)),
+			minf(target.y, maxf(180.0, available.y))
+		)
+	fit.call()
+	if not viewport.size_changed.is_connected(fit):
+		viewport.size_changed.connect(fit)
+	panel.tree_exited.connect(func():
+		if is_instance_valid(viewport) and viewport.size_changed.is_connected(fit):
+			viewport.size_changed.disconnect(fit)
+	)
 
 
 static func make_progress_bar(value: float, max_val: float, fill_col: Color) -> ProgressBar:

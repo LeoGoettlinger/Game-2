@@ -44,76 +44,7 @@ func _ready() -> void:
 
 
 func _show_game_intro() -> void:
-	var intro := Control.new()
-	intro.name = "GameIntro"
-	intro.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	intro.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(intro)
-	intro.z_index = 50
-
-	var backdrop := ColorRect.new()
-	backdrop.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	backdrop.color = Color(0.012, 0.025, 0.065, 1.0)
-	intro.add_child(backdrop)
-
-	var glow := ColorRect.new()
-	glow.set_anchors_preset(PRESET_CENTER)
-	glow.offset_left = -360
-	glow.offset_right = 360
-	glow.offset_top = -2
-	glow.offset_bottom = 2
-	glow.color = Color(0.08, 0.8, 1.0, 0.9)
-	intro.add_child(glow)
-
-	var title := Label.new()
-	title.text = "RACING LEGENDS"
-	title.set_anchors_preset(PRESET_CENTER)
-	title.offset_left = -470
-	title.offset_right = 470
-	title.offset_top = -88
-	title.offset_bottom = -28
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 54)
-	title.add_theme_color_override("font_color", Color.WHITE)
-	intro.add_child(title)
-
-	var subtitle := Label.new()
-	subtitle.text = Localization.t("intro_subtitle")
-	subtitle.set_anchors_preset(PRESET_CENTER)
-	subtitle.offset_left = -390
-	subtitle.offset_right = 390
-	subtitle.offset_top = 8
-	subtitle.offset_bottom = 46
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.add_theme_font_size_override("font_size", 19)
-	subtitle.add_theme_color_override("font_color", UITheme.COL_CYAN)
-	intro.add_child(subtitle)
-
-	var skip := Button.new()
-	skip.text = Localization.t("intro_skip")
-	skip.set_anchors_preset(PRESET_BOTTOM_RIGHT)
-	skip.offset_left = -170
-	skip.offset_right = -30
-	skip.offset_top = -64
-	skip.offset_bottom = -22
-	UITheme.style_button(skip, false, UITheme.COL_CYAN)
-	intro.add_child(skip)
-	skip.pressed.connect(func(): intro.visible = false)
-
-	intro.modulate.a = 0.0
-	title.position.y += 32.0
-	var tween := create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(intro, "modulate:a", 1.0, 0.65)
-	tween.tween_property(title, "position:y", title.position.y - 32.0, 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(glow, "scale:x", 1.0, 0.9).from(0.08).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tween.chain().tween_interval(1.25)
-	tween.tween_property(intro, "modulate:a", 0.0, 0.55)
-	tween.tween_callback(func():
-		if is_instance_valid(intro):
-			intro.queue_free()
-	)
-
+	SceneTransition.play_startup()
 
 func _on_language_changed(_lang: String) -> void:
 	_refresh_all_texts()
@@ -163,15 +94,24 @@ func _build_ui() -> void:
 	_home_panel = PanelContainer.new()
 	_home_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.05, 0.07, 0.13, 0.86), UITheme.COL_ACCENT, 16, 2, 28, 18))
 	_home_panel.set_anchors_preset(PRESET_CENTER_LEFT)
-	_home_panel.offset_left = 44
-	_home_panel.offset_right = 474
-	_home_panel.offset_top = -332
-	_home_panel.offset_bottom = 332
+	var viewport_size := get_viewport_rect().size
+	var home_width := minf(430.0, maxf(240.0, viewport_size.x * 0.42))
+	var home_height := minf(664.0, maxf(280.0, viewport_size.y - 36.0))
+	_home_panel.offset_left = 22.0
+	_home_panel.offset_right = 22.0 + home_width
+	_home_panel.offset_top = -home_height * 0.5
+	_home_panel.offset_bottom = home_height * 0.5
 	add_child(_home_panel)
+
+	var home_scroll := ScrollContainer.new()
+	home_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	home_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	home_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_home_panel.add_child(home_scroll)
 
 	var home_vb := VBoxContainer.new()
 	home_vb.add_theme_constant_override("separation", 7)
-	_home_panel.add_child(home_vb)
+	home_scroll.add_child(home_vb)
 
 	var title_lbl := Label.new()
 	title_lbl.text = "RACING LEGENDS"
@@ -494,8 +434,10 @@ func _rebuild_setup_panel() -> void:
 	c_lbl.add_theme_color_override("font_color", UITheme.COL_CYAN)
 	_setup_vbox.add_child(c_lbl)
 
-	var car_row := HBoxContainer.new()
-	car_row.add_theme_constant_override("separation", 10)
+	var car_row := GridContainer.new()
+	car_row.columns = 3
+	car_row.add_theme_constant_override("h_separation", 10)
+	car_row.add_theme_constant_override("v_separation", 8)
 	_setup_vbox.add_child(car_row)
 
 	for car in DataManager.get_all_cars():

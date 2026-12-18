@@ -268,5 +268,11 @@
   "tutorial_step_4": "NITRO BOOST  •  Hold SHIFT on a straight to unleash your stored boost.",
   "tutorial_step_5": "YOU ARE READY  •  Finish the lap and put your new skills to the test!",
   "car_desc_aurora": "A sculpted grand touring coupe tuned for precise, confident cornering.",
-  "car_desc_falcon": "A raised, wide-track rally coupe built to stay composed on every surface."
+  "car_desc_falcon": "A raised, wide-track rally coupe built to stay composed on every surface.",
+  "car_vortex": "A low-slung mid-engine hypercar that combines razor-sharp response with huge boost reserves.",
+  "car_zenith": "A futuristic electric prototype with instant torque, active aero and exceptional grip.",
+  "car_monarch": "A legendary long-hood V8 coupe with heavyweight power and a playful rear end.",
+  "startup_loading": "INITIALIZING YOUR RACING WORLD",
+  "startup_tip": "12 cars • 6 circuits • 1 legend in the making",
+  "cars_label": "12 UNIQUE 3D CARS"
 }

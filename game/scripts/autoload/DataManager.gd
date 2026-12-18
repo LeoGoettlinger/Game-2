@@ -11,6 +11,9 @@ const CAR_IDS: Array[String] = [
 	"borealis_electric",
 	"aurora_gt",
 	"falcon_r",
+	"vortex_x",
+	"zenith_e",
+	"monarch_69",
 ]
 
 const TRACK_IDS: Array[String] = [

@@ -1,0 +1,70 @@
+{
+  "id": "zenith_e",
+  "name": "ZENITH E",
+  "class_key": "class_hypercar",
+  "desc_key": "car_zenith",
+  "model": "res://assets/models/car_zenith_e.glb",
+  "price": 2100,
+  "unlocked_by_default": false,
+  "stats": {
+    "speed": 92,
+    "acceleration": 98,
+    "handling": 95,
+    "drift": 78,
+    "nitro": 100
+  },
+  "physics": {
+    "top_speed": 83.0,
+    "acceleration": 45.0,
+    "brake_force": 59.0,
+    "steer_rate": 2.72,
+    "grip_normal": 14.6,
+    "grip_drift": 3.35,
+    "drift_steer_boost": 1.34,
+    "nitro_accel": 32.0,
+    "nitro_top_bonus": 18.0,
+    "nitro_capacity": 140.0,
+    "nitro_burn_rate": 29.0,
+    "mass": 1.02,
+    "engine_pitch_base": 0.62
+  },
+  "wheel_positions": [
+    [
+      -0.88,
+      0.34,
+      -1.3
+    ],
+    [
+      0.88,
+      0.34,
+      -1.3
+    ],
+    [
+      -0.9,
+      0.34,
+      1.28
+    ],
+    [
+      0.9,
+      0.34,
+      1.28
+    ]
+  ],
+  "liveries": [
+    {
+      "name": "Polar Ion",
+      "primary": "#d7e8f5",
+      "accent": "#16bdeb"
+    },
+    {
+      "name": "Solar Flare",
+      "primary": "#f4c546",
+      "accent": "#5223b9"
+    },
+    {
+      "name": "Deep Space",
+      "primary": "#141c32",
+      "accent": "#51e7ff"
+    }
+  ]
+}

@@ -304,9 +304,9 @@ func _build_join_input_view() -> void:
 	_content_slot.add_child(center)
 
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(680, 320)
 	card.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_PANEL_LIGHT, UITheme.COL_ACCENT, 16))
 	center.add_child(card)
+	UITheme.fit_panel_to_viewport(card, Vector2(680, 320), 36.0)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 16)
@@ -395,9 +395,9 @@ func _build_join_wait_pin_view() -> void:
 	_content_slot.add_child(center)
 
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(680, 360)
 	card.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_PANEL_LIGHT, UITheme.COL_CYAN, 16))
 	center.add_child(card)
+	UITheme.fit_panel_to_viewport(card, Vector2(680, 360), 36.0)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 18)

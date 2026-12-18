@@ -1,0 +1,70 @@
+{
+  "id": "monarch_69",
+  "name": "MONARCH 69",
+  "class_key": "class_muscle",
+  "desc_key": "car_monarch",
+  "model": "res://assets/models/car_monarch_69.glb",
+  "price": 1450,
+  "unlocked_by_default": false,
+  "stats": {
+    "speed": 88,
+    "acceleration": 90,
+    "handling": 76,
+    "drift": 80,
+    "nitro": 84
+  },
+  "physics": {
+    "top_speed": 76.0,
+    "acceleration": 39.0,
+    "brake_force": 52.0,
+    "steer_rate": 2.3,
+    "grip_normal": 11.0,
+    "grip_drift": 3.55,
+    "drift_steer_boost": 1.4,
+    "nitro_accel": 28.0,
+    "nitro_top_bonus": 17.0,
+    "nitro_capacity": 116.0,
+    "nitro_burn_rate": 27.0,
+    "mass": 1.28,
+    "engine_pitch_base": 0.86
+  },
+  "wheel_positions": [
+    [
+      -0.96,
+      0.34,
+      -1.34
+    ],
+    [
+      0.96,
+      0.34,
+      -1.34
+    ],
+    [
+      -0.98,
+      0.34,
+      1.32
+    ],
+    [
+      0.98,
+      0.34,
+      1.32
+    ]
+  ],
+  "liveries": [
+    {
+      "name": "Crown Red",
+      "primary": "#bb1825",
+      "accent": "#f0bd37"
+    },
+    {
+      "name": "Midnight Gold",
+      "primary": "#22242b",
+      "accent": "#e5ad32"
+    },
+    {
+      "name": "Vintage Cream",
+      "primary": "#ece2c9",
+      "accent": "#77202c"
+    }
+  ]
+}

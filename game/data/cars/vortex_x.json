@@ -1,0 +1,70 @@
+{
+  "id": "vortex_x",
+  "name": "VORTEX X",
+  "class_key": "class_hypercar",
+  "desc_key": "car_vortex",
+  "model": "res://assets/models/car_vortex_x.glb",
+  "price": 1750,
+  "unlocked_by_default": false,
+  "stats": {
+    "speed": 96,
+    "acceleration": 93,
+    "handling": 91,
+    "drift": 88,
+    "nitro": 95
+  },
+  "physics": {
+    "top_speed": 86.0,
+    "acceleration": 43.0,
+    "brake_force": 60.0,
+    "steer_rate": 2.62,
+    "grip_normal": 14.2,
+    "grip_drift": 3.7,
+    "drift_steer_boost": 1.46,
+    "nitro_accel": 30.0,
+    "nitro_top_bonus": 20.0,
+    "nitro_capacity": 128.0,
+    "nitro_burn_rate": 27.0,
+    "mass": 1.1,
+    "engine_pitch_base": 1.16
+  },
+  "wheel_positions": [
+    [
+      -0.98,
+      0.34,
+      -1.36
+    ],
+    [
+      0.98,
+      0.34,
+      -1.36
+    ],
+    [
+      -1.0,
+      0.34,
+      1.34
+    ],
+    [
+      1.0,
+      0.34,
+      1.34
+    ]
+  ],
+  "liveries": [
+    {
+      "name": "Tidal Neon",
+      "primary": "#19c89e",
+      "accent": "#101a2c"
+    },
+    {
+      "name": "Circuit Lime",
+      "primary": "#b8e52b",
+      "accent": "#17221b"
+    },
+    {
+      "name": "Carbon Storm",
+      "primary": "#20242f",
+      "accent": "#13d1ba"
+    }
+  ]
+}

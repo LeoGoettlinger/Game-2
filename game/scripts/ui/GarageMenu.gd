@@ -1,6 +1,6 @@
 class_name GarageMenu
 extends Node3D
-## 3D Rotating Showroom Garage: Inspect all 7 vehicles on a lit turntable pedestal,
+## 3D Rotating Showroom Garage: Inspect the full vehicle roster on a lit turntable pedestal,
 ## compare real vehicle stat bars, switch paint liveries live, and unlock cars with Career Credits.
 
 var _turntable: Node3D
@@ -246,10 +246,11 @@ func _build_ui_overlay() -> void:
 	top.add_child(_credits_lbl)
 
 	# Bottom-Left Prev / Next Car Switcher
+	var available_size := root.get_viewport_rect().size
 	var nav_row := HBoxContainer.new()
 	nav_row.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	nav_row.offset_left = 38
-	nav_row.offset_right = 460
+	nav_row.offset_left = 24
+	nav_row.offset_right = minf(446.0, maxf(340.0, available_size.x * 0.46))
 	nav_row.offset_top = -84
 	nav_row.offset_bottom = -28
 	nav_row.add_theme_constant_override("separation", 16)
@@ -272,10 +273,12 @@ func _build_ui_overlay() -> void:
 	# Right Info & Customization Panel (Scrollable so Stats + Liveries + 4x3 Upgrades fit 720p & 4K cleanly!)
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	panel.offset_left = -465
-	panel.offset_right = -24
-	panel.offset_top = -290
-	panel.offset_bottom = 310
+	var panel_width := minf(465.0, maxf(340.0, available_size.x * 0.37))
+	var panel_height := minf(600.0, maxf(320.0, available_size.y - 100.0))
+	panel.offset_left = -panel_width
+	panel.offset_right = -24.0
+	panel.offset_top = -panel_height * 0.5
+	panel.offset_bottom = panel_height * 0.5
 	panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_BG_PANEL, UITheme.COL_CYAN, 14, 2, 20, 16))
 	root.add_child(panel)
 

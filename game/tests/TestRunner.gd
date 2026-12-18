@@ -43,7 +43,7 @@ func _assert(cond: bool, msg: String) -> void:
 func _run_data_tests() -> void:
 	print("-- Testing DataManager & Assets --")
 	var cars := DataManager.get_all_cars()
-	_assert(cars.size() == 9, "Expected 9 cars, got %d" % cars.size())
+	_assert(cars.size() == 12, "Expected 12 cars, got %d" % cars.size())
 	var seen_models: Dictionary = {}
 	var seen_physics: Dictionary = {}
 	for c in cars:

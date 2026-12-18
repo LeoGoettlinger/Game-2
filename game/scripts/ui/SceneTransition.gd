@@ -8,6 +8,7 @@ var _active: bool = false
 var _switched: bool = false
 var _started_msec: int = 0
 var _target_scene: String = ""
+var _change_scene_when_done: bool = false
 var _scrim: ColorRect
 var _background: TextureRect
 var _title: Label
@@ -22,18 +23,30 @@ func _ready() -> void:
 	set_process(false)
 
 
+func play_startup() -> void:
+	if _active:
+		return
+	_change_scene_when_done = false
+	_switched = true
+	_active = true
+	_started_msec = Time.get_ticks_msec()
+	_build_overlay(true)
+	set_process(true)
+
+
 func go_to(scene_path: String) -> void:
 	if _active:
 		return
 	_target_scene = scene_path
+	_change_scene_when_done = true
 	_switched = false
 	_active = true
 	_started_msec = Time.get_ticks_msec()
-	_build_overlay()
+	_build_overlay(false)
 	set_process(true)
 
 
-func _build_overlay() -> void:
+func _build_overlay(is_startup: bool) -> void:
 	var root := Control.new()
 	root.name = "TransitionOverlay"
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -90,7 +103,10 @@ func _build_overlay() -> void:
 
 	var track_name := Localization.t(str(DataManager.get_track(track_id).get("name_key", "track_coastal_name")))
 	_subtitle = Label.new()
-	_subtitle.text = "%s  /  %s" % [Localization.t("transition_preparing"), track_name]
+	if is_startup:
+		_subtitle.text = Localization.t("startup_loading")
+	else:
+		_subtitle.text = "%s  /  %s" % [Localization.t("transition_preparing"), track_name]
 	_subtitle.add_theme_font_size_override("font_size", 17)
 	_subtitle.add_theme_color_override("font_color", Color(0.25, 0.92, 1.0))
 	center.add_child(_subtitle)
@@ -103,7 +119,7 @@ func _build_overlay() -> void:
 	center.add_child(_progress)
 
 	var footnote := Label.new()
-	footnote.text = Localization.t("transition_tip")
+	footnote.text = Localization.t("startup_tip") if is_startup else Localization.t("transition_tip")
 	footnote.add_theme_font_size_override("font_size", 14)
 	footnote.add_theme_color_override("font_color", Color(0.72, 0.79, 0.89))
 	center.add_child(footnote)
@@ -115,7 +131,7 @@ func _process(_delta: float) -> void:
 	if not _active:
 		return
 	var elapsed := float(Time.get_ticks_msec() - _started_msec) / 1000.0
-	if not _switched and elapsed >= 0.22:
+	if _change_scene_when_done and not _switched and elapsed >= 0.22:
 		_switched = true
 		var err := get_tree().change_scene_to_file(_target_scene)
 		if err != OK:
