@@ -212,7 +212,7 @@ func _build_hub_view() -> void:
 
 	# Driver Name bar
 	var name_panel := PanelContainer.new()
-	name_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_PANEL, UITheme.COL_BORDER, 12))
+	name_panel.add_theme_stylebox_override("panel", UITheme.make_menu_panel_style(UITheme.COL_PANEL, UITheme.COL_BORDER, 12))
 	stack.add_child(name_panel)
 
 	var name_row := HBoxContainer.new()
@@ -229,6 +229,7 @@ func _build_hub_view() -> void:
 	_name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_name_input.custom_minimum_size = Vector2(0, 42)
 	_name_input.add_theme_font_size_override("font_size", 18)
+	UITheme.style_line_edit(_name_input)
 	_name_input.text_changed.connect(func(new_txt: String): SaveManager.set_player_name(new_txt))
 	name_row.add_child(_name_input)
 
@@ -241,7 +242,7 @@ func _build_hub_view() -> void:
 	var host_card := PanelContainer.new()
 	host_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	host_card.custom_minimum_size = Vector2(0, 290)
-	host_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_PANEL_LIGHT, UITheme.COL_CYAN, 16))
+	host_card.add_theme_stylebox_override("panel", UITheme.make_menu_panel_style(UITheme.COL_PANEL_LIGHT, UITheme.COL_CYAN, 16))
 	cards.add_child(host_card)
 
 	var hv := VBoxContainer.new()
@@ -265,7 +266,7 @@ func _build_hub_view() -> void:
 	var join_card := PanelContainer.new()
 	join_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	join_card.custom_minimum_size = Vector2(0, 290)
-	join_card.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_PANEL_LIGHT, UITheme.COL_ACCENT, 16))
+	join_card.add_theme_stylebox_override("panel", UITheme.make_menu_panel_style(UITheme.COL_PANEL_LIGHT, UITheme.COL_ACCENT, 16))
 	cards.add_child(join_card)
 
 	var jv := VBoxContainer.new()
@@ -309,7 +310,7 @@ func _build_join_input_view() -> void:
 	_content_slot.add_child(center)
 
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_PANEL_LIGHT, UITheme.COL_ACCENT, 16))
+	card.add_theme_stylebox_override("panel", UITheme.make_menu_panel_style(UITheme.COL_PANEL_LIGHT, UITheme.COL_ACCENT, 16))
 	center.add_child(card)
 	UITheme.fit_panel_to_viewport(card, Vector2(680, 320), 36.0)
 
@@ -326,6 +327,7 @@ func _build_join_input_view() -> void:
 	_code_input.placeholder_text = "myapp123"
 	_code_input.custom_minimum_size = Vector2(0, 54)
 	_code_input.add_theme_font_size_override("font_size", 24)
+	UITheme.style_line_edit(_code_input)
 	_code_input.text_changed.connect(_on_code_input_changed)
 	_code_input.text_submitted.connect(func(_t: String): _submit_connect())
 	vb.add_child(_code_input)
@@ -400,7 +402,7 @@ func _build_join_wait_pin_view() -> void:
 	_content_slot.add_child(center)
 
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_PANEL_LIGHT, UITheme.COL_CYAN, 16))
+	card.add_theme_stylebox_override("panel", UITheme.make_menu_panel_style(UITheme.COL_PANEL_LIGHT, UITheme.COL_CYAN, 16))
 	center.add_child(card)
 	UITheme.fit_panel_to_viewport(card, Vector2(680, 360), 36.0)
 
@@ -416,7 +418,7 @@ func _build_join_wait_pin_view() -> void:
 	var pin_box := PanelContainer.new()
 	pin_box.custom_minimum_size = Vector2(360, 110)
 	pin_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	pin_box.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.05, 0.09, 0.16, 0.96), UITheme.COL_CYAN, 16))
+	pin_box.add_theme_stylebox_override("panel", UITheme.make_menu_panel_style(Color(0.05, 0.09, 0.16, 0.96), UITheme.COL_CYAN, 16))
 	vb.add_child(pin_box)
 
 	var pin_txt: String = _format_pin_spaced(NetworkManager.client_assigned_pin) if not NetworkManager.client_assigned_pin.is_empty() else "• • • •"
@@ -455,7 +457,7 @@ func _build_lobby_view() -> void:
 	# 1. Host Cloudflare Room Code Banner
 	if NetworkManager.is_host():
 		var banner := PanelContainer.new()
-		banner.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.06, 0.11, 0.19, 0.95), UITheme.COL_CYAN, 12))
+		banner.add_theme_stylebox_override("panel", UITheme.make_menu_panel_style(Color(0.06, 0.11, 0.19, 0.95), UITheme.COL_CYAN, 12))
 		outer.add_child(banner)
 
 		var brow := HBoxContainer.new()
@@ -498,7 +500,7 @@ func _build_lobby_view() -> void:
 
 		# 2. Incoming Join Requests Panel (4-Digit PIN Verification Box!)
 		_requests_panel = PanelContainer.new()
-		_requests_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.16, 0.12, 0.04, 0.96), UITheme.COL_GOLD, 12))
+		_requests_panel.add_theme_stylebox_override("panel", UITheme.make_menu_panel_style(Color(0.16, 0.12, 0.04, 0.96), UITheme.COL_GOLD, 12))
 		_requests_panel.visible = false
 		outer.add_child(_requests_panel)
 
@@ -521,7 +523,7 @@ func _build_lobby_view() -> void:
 	# LEFT COLUMN: Players Roster + Local Car/Livery Selector
 	var left_panel := PanelContainer.new()
 	left_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_PANEL, UITheme.COL_BORDER, 12))
+	left_panel.add_theme_stylebox_override("panel", UITheme.make_menu_panel_style(UITheme.COL_PANEL, UITheme.COL_BORDER, 12))
 	cols.add_child(left_panel)
 
 	var lvb := VBoxContainer.new()
@@ -555,7 +557,7 @@ func _build_lobby_view() -> void:
 
 	var chat_box := PanelContainer.new()
 	chat_box.custom_minimum_size = Vector2(0, 74)
-	chat_box.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.03, 0.05, 0.09, 0.85), UITheme.COL_BORDER, 8, 1, 8, 6))
+	chat_box.add_theme_stylebox_override("panel", UITheme.make_menu_panel_style(Color(0.03, 0.05, 0.09, 0.85), UITheme.COL_BORDER, 8, 1, 8, 6))
 	lvb.add_child(chat_box)
 
 	_chat_log = VBoxContainer.new()
@@ -586,6 +588,7 @@ func _build_lobby_view() -> void:
 	_chat_input.placeholder_text = Localization.t("mp_chat_placeholder")
 	_chat_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_chat_input.max_length = 80
+	UITheme.style_line_edit(_chat_input)
 	var send_chat_fn := func():
 		var txt: String = _chat_input.text.strip_edges()
 		if not txt.is_empty():
@@ -602,7 +605,7 @@ func _build_lobby_view() -> void:
 	# RIGHT COLUMN: Track & Match Settings + Action CTA
 	var right_panel := PanelContainer.new()
 	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_PANEL, UITheme.COL_BORDER, 12))
+	right_panel.add_theme_stylebox_override("panel", UITheme.make_menu_panel_style(UITheme.COL_PANEL, UITheme.COL_BORDER, 12))
 	cols.add_child(right_panel)
 
 	var rvb := VBoxContainer.new()
@@ -646,6 +649,7 @@ func _build_lobby_view() -> void:
 
 	_ai_fill_check = CheckButton.new()
 	_ai_fill_check.text = Localization.t("mp_ai_fill")
+	UITheme.style_check_button(_ai_fill_check)
 	_ai_fill_check.button_pressed = bool(NetworkManager.lobby_settings.get("ai_fill", true))
 	_ai_fill_check.disabled = not NetworkManager.is_host()
 	_ai_fill_check.toggled.connect(func(on: bool):
@@ -661,6 +665,7 @@ func _build_lobby_view() -> void:
 
 	_mirror_check = CheckButton.new()
 	_mirror_check.text = Localization.t("mirror_badge")
+	UITheme.style_check_button(_mirror_check)
 	_mirror_check.button_pressed = bool(NetworkManager.lobby_settings.get("mirror", false))
 	_mirror_check.disabled = not NetworkManager.is_host()
 	_mirror_check.toggled.connect(func(on: bool):
@@ -676,6 +681,7 @@ func _build_lobby_view() -> void:
 
 	_stock_check = CheckButton.new()
 	_stock_check.text = Localization.t("mp_stock_cars")
+	UITheme.style_check_button(_stock_check)
 	_stock_check.button_pressed = bool(NetworkManager.lobby_settings.get("stock_only", false))
 	_stock_check.disabled = not NetworkManager.is_host()
 	_stock_check.toggled.connect(func(on: bool):
@@ -769,6 +775,7 @@ func _rebuild_pending_requests_ui() -> void:
 		pin_edit.max_length = 4
 		pin_edit.custom_minimum_size = Vector2(130, 38)
 		pin_edit.add_theme_font_size_override("font_size", 20)
+		UITheme.style_line_edit(pin_edit)
 		pin_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		row.add_child(pin_edit)
 
@@ -822,7 +829,7 @@ func _refresh_lobby_ui() -> void:
 		var ping_ms: int = int(p.get("ping_ms", 0))
 
 		var card := PanelContainer.new()
-		card.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_PANEL_LIGHT, UITheme.COL_GOLD if pid == NetworkManager.local_peer_id else UITheme.COL_BORDER, 8))
+		card.add_theme_stylebox_override("panel", UITheme.make_menu_panel_style(UITheme.COL_PANEL_LIGHT, UITheme.COL_GOLD if pid == NetworkManager.local_peer_id else UITheme.COL_BORDER, 8))
 		_players_vbox.add_child(card)
 
 		var row := HBoxContainer.new()

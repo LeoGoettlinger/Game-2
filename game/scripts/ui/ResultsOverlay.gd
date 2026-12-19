@@ -23,7 +23,7 @@ func _build_shell() -> void:
 	add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_BG_PANEL, UITheme.COL_GOLD, 16, 2, 28, 22))
+	panel.add_theme_stylebox_override("panel", UITheme.make_menu_panel_style(UITheme.COL_BG_PANEL, UITheme.COL_GOLD, 16, 2, 28, 22))
 	center.add_child(panel)
 	UITheme.fit_panel_to_viewport(panel, Vector2(940, 620), 32.0)
 
@@ -52,6 +52,9 @@ func show_results(results: Dictionary) -> void:
 	var medal := str(results.get("medal", "none"))
 
 	# Title Header
+	var kicker := UITheme.make_menu_kicker(Localization.t("menu_kicker_results"), UITheme.COL_GOLD)
+	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_content_vbox.add_child(kicker)
 	var title := Label.new()
 	if is_drift:
 		title.text = "%s — %d PTS" % [Localization.t("menu_drift_attack"), int(results.get("drift_points", 0))]
@@ -93,7 +96,7 @@ func show_results(results: Dictionary) -> void:
 
 	# Race Standings Table
 	var table_panel := PanelContainer.new()
-	table_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_BG_CARD, UITheme.COL_BORDER, 10, 1, 14, 10))
+	table_panel.add_theme_stylebox_override("panel", UITheme.make_menu_panel_style(UITheme.COL_BG_CARD, UITheme.COL_BORDER, 10, 1, 14, 10))
 	_content_vbox.add_child(table_panel)
 
 	var grid := GridContainer.new()

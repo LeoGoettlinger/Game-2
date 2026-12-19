@@ -39,7 +39,7 @@ func _build_ui() -> void:
 	add_child(center)
 
 	_panel = PanelContainer.new()
-	_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_BG_PANEL, UITheme.COL_CYAN, 14, 2, 24, 20))
+	_panel.add_theme_stylebox_override("panel", UITheme.make_menu_panel_style(UITheme.COL_BG_PANEL, UITheme.COL_CYAN, 14, 2, 24, 20))
 	center.add_child(_panel)
 	UITheme.fit_panel_to_viewport(_panel, Vector2(900, 660), 32.0)
 
@@ -64,6 +64,7 @@ func _rebuild_content() -> void:
 	_rebind_buttons.clear()
 
 	# Header
+	_content_vbox.add_child(UITheme.make_menu_kicker(Localization.t("menu_kicker_settings")))
 	var header := HBoxContainer.new()
 	_content_vbox.add_child(header)
 	var title := Label.new()
@@ -96,6 +97,7 @@ func _rebuild_content() -> void:
 	var lang_opt := OptionButton.new()
 	lang_opt.add_item("English", 0)
 	lang_opt.add_item("Deutsch", 1)
+	UITheme.style_option_button(lang_opt)
 	lang_opt.selected = 1 if str(SaveManager.get_setting("language", "en")) == "de" else 0
 	lang_opt.item_selected.connect(func(idx: int):
 		SaveManager.set_setting("language", "de" if idx == 1 else "en")
@@ -106,6 +108,7 @@ func _rebuild_content() -> void:
 	var unit_opt := OptionButton.new()
 	unit_opt.add_item("KM/H", 0)
 	unit_opt.add_item("MPH", 1)
+	UITheme.style_option_button(unit_opt)
 	unit_opt.selected = 1 if str(SaveManager.get_setting("units", "kmh")) == "mph" else 0
 	unit_opt.item_selected.connect(func(idx: int):
 		SaveManager.set_setting("units", "mph" if idx == 1 else "kmh")
@@ -117,6 +120,7 @@ func _rebuild_content() -> void:
 	var cb_modes := ["none", "protanopia", "deuteranopia", "tritanopia"]
 	var cb_keys := ["cb_none", "cb_protanopia", "cb_deuteranopia", "cb_tritanopia"]
 	var cur_cb := str(SaveManager.get_setting("colorblind_mode", "none"))
+	UITheme.style_option_button(cb_opt)
 	for i in range(cb_modes.size()):
 		cb_opt.add_item(Localization.t(cb_keys[i]), i)
 		if cb_modes[i] == cur_cb:
@@ -188,6 +192,7 @@ func _input(event: InputEvent) -> void:
 
 func _add_section_header(text: String) -> void:
 	var sep := HSeparator.new()
+	UITheme.style_menu_separator(sep, UITheme.COL_CYAN)
 	_content_vbox.add_child(sep)
 	var lbl := Label.new()
 	lbl.text = text
@@ -227,6 +232,7 @@ func _add_slider_row(label_text: String, setting_key: String) -> void:
 	sl.step = 0.05
 	sl.value = float(SaveManager.get_setting(setting_key, 0.8))
 	sl.custom_minimum_size = Vector2(220, 28)
+	UITheme.style_slider(sl)
 	val_lbl.text = "%d%%" % int(round(sl.value * 100.0))
 	sl.value_changed.connect(func(v: float):
 		val_lbl.text = "%d%%" % int(round(v * 100.0))
@@ -238,6 +244,7 @@ func _add_slider_row(label_text: String, setting_key: String) -> void:
 
 func _add_toggle_row(label_text: String, setting_key: String) -> void:
 	var chk := CheckButton.new()
+	UITheme.style_check_button(chk)
 	chk.button_pressed = bool(SaveManager.get_setting(setting_key, false))
 	chk.toggled.connect(func(v: bool):
 		SaveManager.set_setting(setting_key, v)

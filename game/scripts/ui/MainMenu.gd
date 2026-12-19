@@ -78,7 +78,7 @@ func _build_ui() -> void:
 
 	# Top-Right Career Credits & Trophies Pill
 	var top_bar := PanelContainer.new()
-	top_bar.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.05, 0.07, 0.13, 0.88), UITheme.COL_GOLD, 10, 2, 18, 10))
+	top_bar.add_theme_stylebox_override("panel", UITheme.make_menu_panel_style(Color(0.05, 0.07, 0.13, 0.88), UITheme.COL_GOLD, 10, 2, 18, 10))
 	top_bar.set_anchors_preset(PRESET_TOP_RIGHT)
 	var top_bar_width := minf(336.0, maxf(220.0, viewport_size.x * 0.40))
 	top_bar.offset_left = -top_bar_width - 24.0
@@ -95,7 +95,7 @@ func _build_ui() -> void:
 
 	# HOME PANEL (Left-aligned Motorsport Menu)
 	_home_panel = PanelContainer.new()
-	_home_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.05, 0.07, 0.13, 0.86), UITheme.COL_ACCENT, 16, 2, 28, 18))
+	_home_panel.add_theme_stylebox_override("panel", UITheme.make_menu_panel_style(Color(0.05, 0.07, 0.13, 0.86), UITheme.COL_ACCENT, 16, 2, 28, 18))
 	_home_panel.set_anchors_preset(PRESET_CENTER_LEFT)
 	var home_width := minf(430.0, maxf(240.0, viewport_size.x * 0.42))
 	var home_height := minf(664.0, maxf(280.0, viewport_size.y - 36.0))
@@ -166,7 +166,7 @@ func _build_ui() -> void:
 
 	# RACE SETUP PANEL (Hidden initially)
 	_setup_panel = PanelContainer.new()
-	_setup_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.05, 0.07, 0.13, 0.93), UITheme.COL_CYAN, 16, 2, 26, 22))
+	_setup_panel.add_theme_stylebox_override("panel", UITheme.make_menu_panel_style(Color(0.05, 0.07, 0.13, 0.93), UITheme.COL_CYAN, 16, 2, 26, 22))
 	_setup_panel.set_anchors_preset(PRESET_FULL_RECT)
 	_setup_panel.offset_left = 44
 	_setup_panel.offset_right = -44
@@ -187,7 +187,7 @@ func _build_ui() -> void:
 
 	# ACHIEVEMENTS PANEL (Hidden initially)
 	_achievements_panel = PanelContainer.new()
-	_achievements_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(Color(0.05, 0.07, 0.13, 0.95), UITheme.COL_GOLD, 16, 2, 26, 22))
+	_achievements_panel.add_theme_stylebox_override("panel", UITheme.make_menu_panel_style(Color(0.05, 0.07, 0.13, 0.95), UITheme.COL_GOLD, 16, 2, 26, 22))
 	_achievements_panel.set_anchors_preset(PRESET_FULL_RECT)
 	_achievements_panel.offset_left = 120
 	_achievements_panel.offset_right = -120
@@ -296,7 +296,7 @@ func _rebuild_achievements_panel() -> void:
 		var unlocked: bool = SaveManager.is_achievement_unlocked(aid)
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.add_theme_stylebox_override("panel", UITheme.make_panel_style(
+		card.add_theme_stylebox_override("panel", UITheme.make_menu_panel_style(
 			Color(0.09, 0.11, 0.16, 0.92) if unlocked else Color(0.05, 0.06, 0.10, 0.80),
 			UITheme.COL_GOLD if unlocked else UITheme.COL_BORDER,
 			10, 2 if unlocked else 1, 14, 10
@@ -383,7 +383,7 @@ func _rebuild_setup_panel() -> void:
 
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_BG_CARD, border, 10, 3 if is_sel else 1, 10, 10))
+		card.add_theme_stylebox_override("panel", UITheme.make_menu_panel_style(UITheme.COL_BG_CARD, border, 10, 3 if is_sel else 1, 10, 10))
 		track_grid.add_child(card)
 
 		var cv := VBoxContainer.new()
