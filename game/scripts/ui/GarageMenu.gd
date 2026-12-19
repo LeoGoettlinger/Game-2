@@ -297,7 +297,7 @@ func _build_ui_overlay() -> void:
 	panel.offset_right = -24.0
 	panel.offset_top = -panel_height * 0.5
 	panel.offset_bottom = panel_height * 0.5
-	panel.add_theme_stylebox_override("panel", UITheme.make_panel_style(UITheme.COL_BG_PANEL, UITheme.COL_CYAN, 14, 2, 20, 16))
+	panel.add_theme_stylebox_override("panel", UITheme.make_menu_panel_style(UITheme.COL_BG_PANEL, UITheme.COL_CYAN, 14, 2, 20, 16))
 	root.add_child(panel)
 	UITheme.animate_menu_in(panel, 0.30)
 

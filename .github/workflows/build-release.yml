@@ -399,15 +399,16 @@ jobs:
           VER="${{ needs.determine-version.outputs.version }}"
           REPO="${{ github.repository }}"
           cat > /tmp/release_notes.md <<'EOF'
-          # Racing Legends v@VERSION@ — Save Recovery & CI Reliability Update
+          # Racing Legends v@VERSION@ — Pit-Lane Launch & Menu Refresh
 
           Cross-platform stylized 3D Arcade Drift & Circuit Racing Game built with **Godot 4**.
 
           ## Improvements & verification
-          - Save loading now ignores malformed value types and invalid nested upgrade/record entries while preserving valid fields and safe defaults.
-          - Added regression coverage for malformed persisted data; the headless suite passed 161 checks.
-          - The seven-scene visual smoke workflow passed, and all six desktop packages were built and checked on Linux, Windows, and macOS.
-          - Downloadable packages include SHA-256 checksums.
+          - Reworked the startup and scene transition into a cinematic pit-lane sequence with a track preview, animated start lights, status phases, and a progress bar.
+          - Refreshed menu panels and interaction states across the main menu, garage, multiplayer lobby, settings, pause, and results screens.
+          - Added consistent hover, focus, and click feedback plus styled settings controls and English/German transition copy.
+          - The in-race HUD remains unchanged.
+          - All six desktop packages were built for Linux, Windows, and macOS; downloads include SHA-256 checksums.
 
           ## Downloads
           - **macOS (Apple Silicon & Intel)**: `RacingLegends-@VERSION@-macos-universal.dmg`
